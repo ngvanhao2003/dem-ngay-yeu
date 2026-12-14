@@ -2,3 +2,4 @@ node_modules/
 dist/
 *.keystore
 *.jks
+android/local.properties

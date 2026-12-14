@@ -116,6 +116,8 @@ describe('giao diện', () => {
     root.querySelector('.swatch[aria-label="Tím"]').click();
     expect(loadSettings(storage).themeColor).toBe('#8a5cc2');
     expect(root.style.getPropertyValue('--color-primary')).toBe('#8a5cc2');
+    // Nền trang và dải thanh trạng thái nằm ngoài .app nên <html> cũng phải nhận màu mới.
+    expect(document.documentElement.style.getPropertyValue('--color-primary')).toBe('#8a5cc2');
     click(root, 'Trang chính');
     expect(text(root, '.count-num')).toBe('9');
   });
@@ -189,6 +191,33 @@ describe('giao diện', () => {
     expect(loadSettings(storage).startDate).toBe('2020-05-05');
     expect((await getAllPhotos(db)).map((p) => p.key)).toEqual(['avatar2']);
     expect(text(root, '.count-num')).toBeTruthy();
+  });
+
+  it('đúng ngày sinh nhật: trang chính hiện lời chúc; ngày thường thì không', async () => {
+    const { root, clock } = await boot({ settings: sampleSettings({ startDate: '2025-01-01' }), now: new Date(2025, 4, 20, 8, 0, 0) });
+    const banner = root.querySelector('.celebrate');
+    expect(banner).not.toBeNull();
+    expect(banner.textContent).toContain('Chúc mừng sinh nhật An!');
+    expect(banner.textContent).toContain('Tròn 26 tuổi');
+    clock.now = new Date(2025, 4, 21, 0, 0, 1);
+    app.tick();
+    expect(root.querySelector('.celebrate')).toBeNull();
+  });
+
+  it('đúng ngày tròn 100 ngày: có lời chúc ở trang chính, mốc kế tiếp báo "Chính là hôm nay!"', async () => {
+    const { root } = await boot({
+      settings: sampleSettings({ startDate: '2025-01-01', countMode: 'day0' }),
+      now: new Date(2025, 3, 11, 20, 0, 0),
+    });
+    expect(text(root, '.celebrate strong')).toBe('Hôm nay tròn 100 ngày yêu nhau!');
+    expect(text(root, '.next-left')).toBe('Chính là hôm nay!');
+  });
+
+  it('đúng Giáng sinh: trang chính có lời chúc ngày lễ', async () => {
+    const { root } = await boot({ settings: sampleSettings({ startDate: '2025-01-01' }), now: new Date(2025, 11, 25, 9, 0, 0) });
+    expect(text(root, '.celebrate strong')).toBe('Giáng sinh an lành!');
+    expect(text(root, '.celebrate-icon')).toBe('🎄');
+    expect(root.querySelector('.celebrate').classList.contains('theme-christmas')).toBe(true);
   });
 
   it('tên người dùng nhập không bị hiểu là HTML', async () => {

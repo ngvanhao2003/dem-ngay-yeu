@@ -1,0 +1,10 @@
+{
+  "appId": "com.example.demngayyeu",
+  "appName": "Đếm ngày yêu",
+  "webDir": "dist",
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "css"
+    }
+  }
+}
