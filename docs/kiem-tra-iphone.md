@@ -1,6 +1,9 @@
 # Checklist kiểm tra trên iPhone thật
 
-Link bản thử (HTTPS): `____________________` (điền sau khi chốt hosting và deploy)
+Link bản thử (HTTPS): https://ngvanhao2003.github.io/dem-ngay-yeu/
+
+> **Quyết định của chủ dự án (14/12/2026):** không có iPhone để kiểm tra, chấp nhận kết quả thử trên Android thay cho Cổng 1.
+> **Ghi rõ: CHƯA KIỂM TRA TRÊN IPHONE THẬT.** Checklist bên dưới vẫn còn hiệu lực; khi có iPhone thì chạy lại.
 Máy: ______  Phiên bản iOS: ______  Ngày kiểm tra: ______
 
 Ghi mỗi mục: ✅ đạt / ❌ lỗi (kèm mô tả, ảnh chụp màn hình).
