@@ -4,6 +4,8 @@ Link bản thử (HTTPS): https://ngvanhao2003.github.io/dem-ngay-yeu/
 
 > **Quyết định của chủ dự án (14/12/2026):** không có iPhone để kiểm tra, chấp nhận kết quả thử trên Android thay cho Cổng 1.
 > **Ghi rõ: CHƯA KIỂM TRA TRÊN IPHONE THẬT.** Checklist bên dưới vẫn còn hiệu lực; khi có iPhone thì chạy lại.
+>
+> **Kết quả Android (máy OPPO Find X7 Ultra, Chrome, 14/12/2026):** cài thành app từ Chrome, mở toàn màn hình, nhập tên và ngày rồi tính ngày đúng; bật chế độ máy bay, đóng hẳn app, mở lại: app vẫn chạy và dữ liệu còn (người dùng tự thử và báo). Chưa thử trên Android: chọn ảnh, sao lưu/khôi phục, tự cập nhật. Người dùng xác nhận Cổng 1 theo kết quả này.
 Máy: ______  Phiên bản iOS: ______  Ngày kiểm tra: ______
 
 Ghi mỗi mục: ✅ đạt / ❌ lỗi (kèm mô tả, ảnh chụp màn hình).
