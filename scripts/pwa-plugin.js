@@ -1,6 +1,6 @@
-// Plugin Vite: sau khi build xong, liệt kê mọi file trong dist và ghi danh sách precache
-// + phiên bản cache vào dist/sw.js (thay hai dấu hiệu __PRECACHE_URLS__ và __CACHE_VERSION__).
-// Phiên bản = hash nội dung của mọi file => đổi bất kỳ file nào là sw.js đổi byte => trình duyệt cập nhật.
+// Vite plugin: after the build, list every file in dist and write the precache list
+// + cache version into dist/sw.js (replacing the two markers __PRECACHE_URLS__ and __CACHE_VERSION__).
+// Version = hash of every file's content => changing any file changes sw.js bytes => the browser updates.
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
@@ -17,20 +17,20 @@ export function listFiles(dir, root = dir) {
   return out.sort();
 }
 
-// Ghi danh sách vào <outDir>/sw.js. Trả về { urls, version }.
+// Write the list into <outDir>/sw.js. Returns { urls, version }.
 export function injectPrecache(outDir) {
   const swPath = join(outDir, SW_FILE);
-  // sw.js tự nó không cần có trong danh sách; ".map" và ".DS_Store" không cần offline.
+  // sw.js itself needn't be in the list; ".map" and ".DS_Store" aren't needed offline.
   const urls = listFiles(outDir).filter(
     (f) => f !== SW_FILE && !f.endsWith('.map') && !f.endsWith('.DS_Store'),
   );
-  // "./" = trang gốc (start_url) → index.html
+  // "./" = root page (start_url) → index.html
   const hash = createHash('sha256');
   for (const f of urls) hash.update(f).update(readFileSync(join(outDir, f)));
   const version = hash.digest('hex').slice(0, 12);
   let src = readFileSync(swPath, 'utf8');
   if (!src.includes('__PRECACHE_URLS__') || !src.includes('__CACHE_VERSION__')) {
-    throw new Error('sw.js thiếu dấu hiệu __PRECACHE_URLS__ / __CACHE_VERSION__');
+    throw new Error('sw.js is missing the __PRECACHE_URLS__ / __CACHE_VERSION__ markers');
   }
   src = src
     .replace('__PRECACHE_URLS__', JSON.stringify(urls))
@@ -50,7 +50,7 @@ export function pwaPrecachePlugin() {
     },
     closeBundle() {
       const { urls, version } = injectPrecache(outDir);
-      console.log(`[pwa] precache ${urls.length} file, phiên bản ${version}`);
+      console.log(`[pwa] precached ${urls.length} files, version ${version}`);
     },
   };
 }

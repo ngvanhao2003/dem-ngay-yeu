@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
+import { setLanguage } from '../src/i18n.js';
 import {
   BACKUP_REMINDER_INTERVAL_DAYS,
   BACKUP_REMINDER_SNOOZE_DAYS,
@@ -27,13 +28,13 @@ async function seed(storage, db, settings = sampleSettings()) {
   await putPhoto(db, fakeJpeg('background', 3));
 }
 
-/** Toàn bộ dữ liệu người dùng của một máy, để so sánh trước/sau. */
+/** All of a device's user data, for before/after comparison. */
 async function snapshot(storage, db) {
   return { settings: loadSettings(storage), photos: await getAllPhotos(db) };
 }
 
-describe('vòng xuất → nhập', () => {
-  it('xuất ra file rồi nhập vào máy trống cho kết quả giống hệt, kể cả ảnh', async () => {
+describe('export → import round trip', () => {
+  it('exporting then importing into an empty device gives identical results, photos included', async () => {
     const storageA = memoryStorage();
     const dbA = await freshDb();
     await seed(storageA, dbA);
@@ -54,18 +55,18 @@ describe('vòng xuất → nhập', () => {
     expect(l2).toBe(at(2026, 12, 15).getTime());
     void createdAt; void c2; void r2; void reminderDismissedAt;
 
-    // xuất lại từ máy B phải ra đúng nội dung dữ liệu như máy A
+    // re-exporting from device B must give the same data as device A
     const again = JSON.parse((await createBackupFile(dbB, at(2026, 12, 14), storageB)).text);
     const first = JSON.parse(text);
     expect(again).toEqual(first);
   });
 
-  it('file xuất chỉ chứa dữ liệu của app: phiên bản, cài đặt, ảnh base64', async () => {
+  it('the exported file holds only app data: version, settings, base64 photos', async () => {
     const storage = memoryStorage();
     const db = await freshDb();
     await seed(storage, db);
     const { backup, filename } = await createBackupFile(db, at(2026, 12, 14), storage);
-    expect(filename).toBe('dem-ngay-yeu-sao-luu-2026-12-14.json');
+    expect(filename).toBe('love-days-backup-2026-12-14.json');
     expect(backup.backupVersion).toBe(BACKUP_VERSION);
     expect(backup.settings.people[0].name).toBe('An');
     expect(backup.settings).not.toHaveProperty('lastBackupAt');
@@ -73,11 +74,11 @@ describe('vòng xuất → nhập', () => {
     expect(typeof backup.photos[0].base64).toBe('string');
   });
 
-  it('tên file dùng ngày lịch giờ địa phương (00:30 vẫn là ngày hôm đó)', () => {
-    expect(backupFilename(new Date(2026, 0, 5, 0, 30))).toBe('dem-ngay-yeu-sao-luu-2026-01-05.json');
+  it('the file name uses the local calendar date (00:30 is still that day)', () => {
+    expect(backupFilename(new Date(2026, 0, 5, 0, 30))).toBe('love-days-backup-2026-01-05.json');
   });
 
-  it('nhập đè lên máy đã có dữ liệu thì thay hết bằng dữ liệu trong file', async () => {
+  it('importing over a device with data replaces everything with the file data', async () => {
     const storageA = memoryStorage();
     const dbA = await freshDb();
     await seed(storageA, dbA);
@@ -93,7 +94,7 @@ describe('vòng xuất → nhập', () => {
   });
 });
 
-describe('file hỏng hoặc sai phiên bản bị từ chối, dữ liệu cũ còn nguyên', () => {
+describe('corrupt or wrong-version files are rejected and existing data stays intact', () => {
   async function goodBackupText() {
     const storage = memoryStorage();
     const db = await freshDb();
@@ -108,23 +109,23 @@ describe('file hỏng hoặc sai phiên bản bị từ chối, dữ liệu cũ 
   };
 
   const cases = [
-    ['không phải JSON', async () => '{"app": "dem-ngay-yeu", hỏng', 'not-json'],
-    ['JSON rỗng', async () => '', 'not-json'],
-    ['JSON nhưng là mảng', async () => '[]', 'not-backup'],
-    ['file của app khác', async () => mutate((o) => { o.app = 'app-khac'; }), 'not-backup'],
-    ['thiếu phiên bản', async () => mutate((o) => { delete o.backupVersion; }), 'version'],
-    ['phiên bản mới hơn', async () => mutate((o) => { o.backupVersion = BACKUP_VERSION + 1; }), 'version'],
-    ['phiên bản là chuỗi', async () => mutate((o) => { o.backupVersion = '1'; }), 'version'],
-    ['thiếu cài đặt', async () => mutate((o) => { delete o.settings; }), 'invalid-settings'],
-    ['cài đặt sai phiên bản schema', async () => mutate((o) => { o.settings.schemaVersion = 7; }), 'invalid-settings'],
-    ['ngày bắt đầu không có thật', async () => mutate((o) => { o.settings.startDate = '2025-02-30'; }), 'invalid-settings'],
-    ['màu chủ đề sai', async () => mutate((o) => { o.settings.themeColor = 'xanh'; }), 'invalid-settings'],
-    ['ảnh không phải mảng', async () => mutate((o) => { o.photos = {}; }), 'invalid-photo'],
-    ['ảnh có khóa lạ', async () => mutate((o) => { o.photos[0].key = 'khac'; }), 'invalid-photo'],
-    ['ảnh có base64 hỏng', async () => mutate((o) => { o.photos[0].base64 = '***không-phải-base64***'; }), 'invalid-photo'],
-    ['ảnh bị cắt cụt', async () => mutate((o) => { o.photos[0].base64 = o.photos[0].base64.slice(0, 7); }), 'invalid-photo'],
-    ['ảnh đổi nhãn định dạng', async () => mutate((o) => { o.photos[0].mime = 'image/png'; }), 'invalid-photo'],
-    ['ảnh bị trùng khóa', async () => mutate((o) => { o.photos[1].key = o.photos[0].key; }), 'invalid-photo'],
+    ['not JSON', async () => '{"app": "dem-ngay-yeu", broken', 'not-json'],
+    ['empty JSON', async () => '', 'not-json'],
+    ['JSON but an array', async () => '[]', 'not-backup'],
+    ['file from another app', async () => mutate((o) => { o.app = 'other-app'; }), 'not-backup'],
+    ['missing version', async () => mutate((o) => { delete o.backupVersion; }), 'version'],
+    ['newer version', async () => mutate((o) => { o.backupVersion = BACKUP_VERSION + 1; }), 'version'],
+    ['version is a string', async () => mutate((o) => { o.backupVersion = '1'; }), 'version'],
+    ['missing settings', async () => mutate((o) => { delete o.settings; }), 'invalid-settings'],
+    ['settings with the wrong schema version', async () => mutate((o) => { o.settings.schemaVersion = 7; }), 'invalid-settings'],
+    ['start date that does not exist', async () => mutate((o) => { o.settings.startDate = '2025-02-30'; }), 'invalid-settings'],
+    ['bad theme color', async () => mutate((o) => { o.settings.themeColor = 'blue'; }), 'invalid-settings'],
+    ['photos is not an array', async () => mutate((o) => { o.photos = {}; }), 'invalid-photo'],
+    ['photo with an unknown key', async () => mutate((o) => { o.photos[0].key = 'khac'; }), 'invalid-photo'],
+    ['photo with corrupt base64', async () => mutate((o) => { o.photos[0].base64 = '***not-base64***'; }), 'invalid-photo'],
+    ['truncated photo', async () => mutate((o) => { o.photos[0].base64 = o.photos[0].base64.slice(0, 7); }), 'invalid-photo'],
+    ['photo with a swapped format label', async () => mutate((o) => { o.photos[0].mime = 'image/png'; }), 'invalid-photo'],
+    ['photo with a duplicate key', async () => mutate((o) => { o.photos[1].key = o.photos[0].key; }), 'invalid-photo'],
   ];
 
   it.each(cases)('%s', async (_name, makeText, code) => {
@@ -148,7 +149,7 @@ describe('file hỏng hoặc sai phiên bản bị từ chối, dữ liệu cũ 
     expect(storage.dump()).toEqual(rawBefore);
   });
 
-  it('ghi cài đặt lỗi giữa chừng thì ảnh cũ được trả về, không mất gì', async () => {
+  it('a settings write failing midway restores the old photos, nothing is lost', async () => {
     const text = await goodBackupText();
     const storage = memoryStorage();
     const db = await freshDb();
@@ -162,19 +163,41 @@ describe('file hỏng hoặc sai phiên bản bị từ chối, dữ liệu cũ 
   });
 });
 
-describe('nhắc sao lưu định kỳ', () => {
+describe('error messages follow the language', () => {
+  afterEach(() => setLanguage('en', { persist: false }));
+
+  it('English by default', () => {
+    expect(() => parseBackup('{"app": "other"}')).toThrow("isn't a backup from the Love Days app");
+    expect(() => parseBackup('nope')).toThrow(/valid backup file/);
+  });
+
+  it('Vietnamese after switching, including the nested settings error', () => {
+    setLanguage('vi', { persist: false });
+    expect(() => parseBackup('{"app": "other"}')).toThrow('File này không phải file sao lưu của app Love Days.');
+    const bad = JSON.stringify({
+      app: 'dem-ngay-yeu',
+      backupVersion: BACKUP_VERSION,
+      exportedAt: new Date().toISOString(),
+      settings: { ...sampleSettings(), themeColor: 'blue' },
+      photos: [],
+    });
+    expect(() => parseBackup(bad)).toThrow('Cài đặt trong file bị hỏng: Màu chủ đề không hợp lệ.');
+  });
+});
+
+describe('periodic backup reminder', () => {
   const start = (extra = {}) => sampleSettings({ createdAt: at(2026, 1, 1).getTime(), ...extra });
 
-  it('khoảng thời gian là một hằng số', () => {
+  it('the intervals are positive constants', () => {
     expect(BACKUP_REMINDER_INTERVAL_DAYS).toBeGreaterThan(0);
     expect(BACKUP_REMINDER_SNOOZE_DAYS).toBeGreaterThan(0);
   });
 
-  it('chưa có dữ liệu (chưa đặt ngày bắt đầu) thì không nhắc', () => {
+  it('no reminder when there is no data yet (no start date set)', () => {
     expect(backupReminderStatus(start({ startDate: null }), at(2027, 1, 1)).due).toBe(false);
   });
 
-  it('chưa từng sao lưu: nhắc sau đúng hằng số ngày kể từ lúc bắt đầu dùng', () => {
+  it('never backed up: reminds exactly the interval after first use', () => {
     const s = start();
     const day = (n) => new Date(2026, 0, 1 + n, 8, 0, 0);
     expect(backupReminderStatus(s, day(BACKUP_REMINDER_INTERVAL_DAYS - 1)).due).toBe(false);
@@ -183,7 +206,7 @@ describe('nhắc sao lưu định kỳ', () => {
     expect(due.neverBackedUp).toBe(true);
   });
 
-  it('tính theo mốc sao lưu gần nhất, không theo lúc bắt đầu dùng', () => {
+  it('counts from the most recent backup, not from first use', () => {
     const s = start({ lastBackupAt: at(2026, 6, 1, 23).getTime() });
     expect(backupReminderStatus(s, new Date(2026, 5, 1 + BACKUP_REMINDER_INTERVAL_DAYS - 1, 1)).due).toBe(false);
     const due = backupReminderStatus(s, new Date(2026, 5, 1 + BACKUP_REMINDER_INTERVAL_DAYS, 0, 5));
@@ -191,7 +214,7 @@ describe('nhắc sao lưu định kỳ', () => {
     expect(due.daysSinceBackup).toBe(BACKUP_REMINDER_INTERVAL_DAYS);
   });
 
-  it('"để sau" im lặng một thời gian rồi nhắc lại', () => {
+  it('"later" stays quiet for a while, then reminds again', () => {
     const storage = memoryStorage();
     saveSettings(start(), storage);
     const late = at(2026, 3, 1);
@@ -203,7 +226,7 @@ describe('nhắc sao lưu định kỳ', () => {
     expect(backupReminderStatus(s, after).due).toBe(true);
   });
 
-  it('sao lưu xong thì hết nhắc và xóa trạng thái "để sau"', () => {
+  it('backing up ends the reminder and clears the "later" state', () => {
     const storage = memoryStorage();
     saveSettings(start({ reminderDismissedAt: 5 }), storage);
     const now = at(2026, 3, 1);
@@ -215,8 +238,8 @@ describe('nhắc sao lưu định kỳ', () => {
   });
 });
 
-describe('adapter ghi file', () => {
-  it('có thể thay bằng bản khác (ví dụ plugin Capacitor) và từ chối adapter thiếu hàm', async () => {
+describe('file adapter', () => {
+  it('can be replaced (e.g. by a Capacitor plugin) and rejects an adapter missing functions', async () => {
     const original = getFileAdapter();
     const saved = [];
     setFileAdapter({

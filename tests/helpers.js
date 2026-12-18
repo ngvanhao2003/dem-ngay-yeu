@@ -1,7 +1,7 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { openPhotoDb } from '../src/storage.js';
 
-/** Bộ nhớ localStorage giả, có thể bật lỗi khi ghi. */
+/** Fake localStorage that can be switched to fail on writes. */
 export function memoryStorage() {
   const map = new Map();
   return {
@@ -16,12 +16,12 @@ export function memoryStorage() {
   };
 }
 
-/** Cơ sở dữ liệu ảnh mới tinh cho từng test. */
+/** A brand-new photo database for each test. */
 export function freshDb() {
   return openPhotoDb('test-db', new IDBFactory());
 }
 
-/** Ảnh giả có đúng chữ ký JPEG (FF D8 FF) để qua bước kiểm tra. */
+/** Fake photo with a genuine JPEG signature (FF D8 FF) so it passes validation. */
 export function fakeJpeg(key, seed = 1) {
   const bytes = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, seed, seed + 1, seed + 2, 0xff, 0xd9]);
   return { key, mime: 'image/jpeg', width: 800 + seed, height: 1080, base64: bytes.toString('base64') };

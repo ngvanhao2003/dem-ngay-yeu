@@ -1,13 +1,13 @@
 /**
- * Adapter ghi/đọc file sao lưu — NƠI DUY NHẤT đụng tới việc lưu file ra ngoài app.
- * Bản web: dùng bảng chia sẻ của hệ điều hành nếu có (iPhone/Android), nếu không thì tải xuống.
- * Task Android: gọi setFileAdapter({ saveTextFile, pickTextFile }) với bản dùng plugin Capacitor
- * (Filesystem + Share) là xong, không phải sửa phần còn lại của app.
+ * Adapter for writing/reading the backup file — the ONLY place that saves files outside the app.
+ * Web build: uses the OS share sheet when available (iPhone/Android), otherwise downloads the file.
+ * Android task: call setFileAdapter({ saveTextFile, pickTextFile }) with a version built on the Capacitor
+ * plugins (Filesystem + Share) and the rest of the app needs no changes.
  *
- * Hợp đồng:
+ * Contract:
  *   saveTextFile({ filename, text, mime }) -> Promise<{ saved: boolean, method: string }>
- *       saved=false khi người dùng hủy (không tính là đã sao lưu); ném lỗi khi ghi thất bại.
- *   pickTextFile() -> Promise<{ name, text } | null>   (null khi người dùng hủy)
+ *       saved=false when the user cancels (does not count as backed up); throws when writing fails.
+ *   pickTextFile() -> Promise<{ name, text } | null>   (null when the user cancels)
  */
 
 async function webSaveTextFile({ filename, text, mime = 'application/json' }) {
@@ -19,7 +19,7 @@ async function webSaveTextFile({ filename, text, mime = 'application/json' }) {
       return { saved: true, method: 'share' };
     } catch (err) {
       if (err && err.name === 'AbortError') return { saved: false, method: 'share' };
-      // lỗi khác: thử tải xuống bình thường
+      // any other error: fall back to a normal download
     }
   }
   const url = URL.createObjectURL(file);
@@ -74,7 +74,7 @@ export function getFileAdapter() {
 
 export function setFileAdapter(next) {
   if (!next || typeof next.saveTextFile !== 'function' || typeof next.pickTextFile !== 'function') {
-    throw new TypeError('Adapter cần saveTextFile và pickTextFile');
+    throw new TypeError('The adapter needs saveTextFile and pickTextFile');
   }
   adapter = next;
 }

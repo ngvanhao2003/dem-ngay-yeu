@@ -1,8 +1,8 @@
 {
-  "name": "Đếm ngày yêu",
-  "short_name": "Đếm ngày yêu",
-  "description": "Đếm số ngày yêu nhau, mốc kỷ niệm và ngày đặc biệt.",
-  "lang": "vi",
+  "name": "Love Days",
+  "short_name": "Love Days",
+  "description": "Count the days you have been together, anniversaries and special days.",
+  "lang": "en",
   "id": "./",
   "start_url": "./",
   "scope": "./",

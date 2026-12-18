@@ -1,12 +1,12 @@
-// Pháo hoa toàn màn hình theo từng dịp. Mỗi dịp có hình tàn pháo, kiểu nổ, màu trời và hiệu ứng nền riêng:
-//   love             mốc yêu nhau, kỷ niệm tròn năm: tim hồng theo màu chủ đề
-//   birthday         sinh nhật: sao, giấy kim tuyến, bóng bay
-//   valentine        14/2: hoa hồng, hai trái tim lồng nhau, cánh hồng rơi
-//   intl-womens-day  8/3: hoa tím nhụy vàng, bông mimosa
-//   vn-womens-day    20/10: hoa tulip, hoa sen, cánh hoa hồng phấn
-//   christmas        Giáng sinh: cây thông, bông tuyết, sao vàng, tuyết rơi
+// Full-screen fireworks per occasion. Each occasion has its own spark shapes, burst styles, sky colour and ambient effect:
+//   love             love milestones and yearly anniversaries: pink hearts in the theme colour
+//   birthday         birthdays: stars, confetti, balloons
+//   valentine        Feb 14: roses, two interlocked hearts, falling rose petals
+//   intl-womens-day  Mar 8: purple flowers with yellow centres, mimosa
+//   vn-womens-day    Oct 20: tulips, lotus, pale pink petals
+//   christmas        Christmas: pine trees, snowflakes, gold stars, falling snow
 
-/** Có vẽ được pháo hoa không: cần canvas, Path2D và máy không bật "giảm chuyển động". */
+/** Whether fireworks can be drawn: needs canvas, Path2D and no "reduce motion" preference. */
 export function canShowFireworks() {
   return (
     typeof window !== 'undefined' &&
@@ -17,7 +17,7 @@ export function canShowFireworks() {
   );
 }
 
-// ---------------------------------------------------------------- đường viền cho kiểu nổ "thành hình" (tọa độ -1..1, y hướng xuống)
+// ---------------------------------------------------------------- outlines for "shaped" bursts (coordinates -1..1, y points down)
 function samplePolyline(vertices, n, closed = true) {
   const pts = closed ? [...vertices, vertices[0]] : vertices;
   const lens = [];
@@ -58,7 +58,7 @@ export const CURVES = {
       }),
       n,
     ),
-  // Hai trái tim lồng nhau, nghiêng vào nhau.
+  // Two interlocked hearts, tilted towards each other.
   doubleHeart: (n) => {
     const half = Math.floor(n / 2);
     const place = (pts, dx, rot) =>
@@ -69,7 +69,7 @@ export const CURVES = {
       });
     return [...place(heartCurve(half), -0.34, -0.2), ...place(heartCurve(n - half), 0.34, 0.2)];
   },
-  // Bông hoa 5 cánh, một cánh hướng lên.
+  // Five-petal flower with one petal pointing up.
   flower: (n) =>
     Array.from({ length: n }, (_, k) => {
       const t = (Math.PI * 2 * k) / n;
@@ -82,7 +82,7 @@ export const CURVES = {
       n,
     ),
   tulipStem: (n) => samplePolyline([[0, 0.58], [0, 1.1]], n, false),
-  // Cây thông ba tầng có gốc.
+  // Three-tier pine tree with a trunk.
   tree: (n) =>
     samplePolyline(
       [[0, -1], [0.38, -0.45], [0.2, -0.45], [0.6, 0.05], [0.38, 0.05], [0.8, 0.52], [0.14, 0.52], [0.14, 0.82], [-0.14, 0.82], [-0.14, 0.52], [-0.8, 0.52], [-0.38, 0.05], [-0.6, 0.05], [-0.2, -0.45], [-0.38, -0.45]],
@@ -90,7 +90,7 @@ export const CURVES = {
     ),
 };
 
-// ---------------------------------------------------------------- hình tàn pháo (khung 24×24, tâm 12,12)
+// ---------------------------------------------------------------- spark shapes (24×24 frame, centre 12,12)
 const HEART_PATH =
   'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z';
 
@@ -153,7 +153,7 @@ function buildPaths() {
   };
 }
 
-// ---------------------------------------------------------------- từng dịp: màu, kiểu nổ, hiệu ứng nền
+// ---------------------------------------------------------------- per occasion: colours, burst styles, ambient effects
 const rnd = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
@@ -277,7 +277,7 @@ const THEMES = {
         fx.flash(r, 'star', '#ffd166');
         const speed = rnd(165, 190);
         fx.outline(r, CURVES.tree(58), { speed, size: 2.5, colors: (k) => (k % 3 ? '#2dc653' : '#95d5b2') });
-        // Quả châu trong tán cây và ngôi sao trên ngọn: bay cùng tỉ lệ nên giữ nguyên hình.
+        // Baubles in the tree and the star on top: they scale together, so the shape is preserved.
         for (let i = 0; i < 9; i += 1) {
           const y = rnd(-0.55, 0.42);
           const x = rnd(-1, 1) * (0.15 + ((y + 1) / 1.52) * 0.5);
@@ -303,7 +303,7 @@ const THEMES = {
 
 export const FIREWORK_THEMES = Object.freeze(Object.keys(THEMES));
 
-// Lịch bắn: [thời điểm (ms), vị trí ngang 0..1]. Bắn xong lượt cuối thì để tàn rơi hết rồi mờ dần.
+// Launch schedule: [time (ms), horizontal position 0..1]. After the last launch, let the sparks fall and fade out.
 const PLAN = [
   [150, 0.5], [650, 0.24], [1000, 0.76], [1450, 0.42], [1800, 0.63],
   [2300, 0.18], [2550, 0.82], [3000, 0.5], [3350, 0.32], [3550, 0.68],
@@ -313,9 +313,9 @@ const FADE_MS = 700;
 const AMBIENT_UNTIL = DURATION - 1300;
 
 /**
- * Bắn pháo hoa phủ toàn màn hình (không chặn chạm), tự gỡ khi xong.
- * themes: các dịp hôm nay theo thứ tự ưu tiên (trùng ngày thì các quả pháo lần lượt theo từng dịp).
- * lines: chuỗi hoặc { text, small } hiện giữa màn hình. Trả về { stop() } hoặc null nếu không vẽ được.
+ * Launch full-screen fireworks (touch-through), removed automatically when finished.
+ * themes: today's occasions in priority order (when several fall on the same day, bursts alternate between them).
+ * lines: strings or { text, small } shown in the middle of the screen. Returns { stop() }, or null if it cannot draw.
  */
 export function launchFireworks(host, { themes = ['love'], color = '#e8466b', lines = [], icon = '' } = {}) {
   if (!host || !canShowFireworks()) return null;
@@ -371,7 +371,7 @@ export function launchFireworks(host, { themes = ['love'], color = '#e8466b', li
   const rockets = [];
   const parts = [];
 
-  // Các hàm tạo hạt mà từng dịp dùng để ghép kiểu nổ của mình.
+  // Particle factories that each occasion uses to compose its own burst styles.
   const add = (p) =>
     parts.push({ age: 0, rot: 0, vr: 0, drag: 0.952, g: 0, seed: Math.random() * 6, flip: 0, sway: 0, swayF: 0, ...p });
   const fx = {
@@ -410,7 +410,7 @@ export function launchFireworks(host, { themes = ['love'], color = '#e8466b', li
   };
 
   const ambient = list.flatMap((t) => THEMES[t].ambient.map((a) => ({ ...a, pal: palettes[t], acc: 0 })));
-  // Mưa giấy, tuyết, cánh hoa có sẵn trên màn hình ngay từ đầu.
+  // Confetti, snow and petals already on screen from the start.
   for (const a of ambient) {
     if (!a.prefill) continue;
     for (let i = 0; i < Math.round(a.rate * a.prefill); i += 1) {
@@ -437,7 +437,7 @@ export function launchFireworks(host, { themes = ['love'], color = '#e8466b', li
     t.bursts[r.round % t.bursts.length](fx, r, palettes[r.theme]);
   }
 
-  // ---------------------------------------------------------------- vẽ
+  // ---------------------------------------------------------------- drawing
   function withShape(x, y, size, rot, flip, draw) {
     ctx.save();
     ctx.translate(x, y);
@@ -546,7 +546,7 @@ export function launchFireworks(host, { themes = ['love'], color = '#e8466b', li
     }
   }
 
-  // ---------------------------------------------------------------- vòng chạy
+  // ---------------------------------------------------------------- run loop
   let raf = 0;
   let begin = null;
   let last = 0;
@@ -593,7 +593,7 @@ export function launchFireworks(host, { themes = ['love'], color = '#e8466b', li
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    // Tàn pháo, hiệu ứng nền (vẽ trước để đầu pháo nằm trên).
+    // Sparks and ambient effects (drawn first so rocket heads sit on top).
     for (let i = parts.length - 1; i >= 0; i -= 1) {
       const q = parts[i];
       q.age += dt;
@@ -616,7 +616,7 @@ export function launchFireworks(host, { themes = ['love'], color = '#e8466b', li
       drawParticle(q, alpha);
     }
 
-    // Đầu pháo bay lên, để lại vệt sáng.
+    // Rocket heads rise, leaving a light trail.
     for (let i = rockets.length - 1; i >= 0; i -= 1) {
       const r = rockets[i];
       r.t += dt;

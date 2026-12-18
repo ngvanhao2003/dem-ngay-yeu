@@ -1,6 +1,8 @@
-// Giao diện: Thiết lập, Trang chính, Danh sách mốc, Cài đặt. Mọi phép tính ngày gọi qua date-utils.js.
+// UI: Setup, Home, Milestones and Settings screens. All date math goes through date-utils.js;
+// all UI text goes through messages.js (English / Vietnamese, switchable in Settings).
 import './fonts/fonts.css';
 import './styles.css';
+import './language-switch.css';
 import {
   COUNT_MODES,
   countLoveDays,
@@ -39,45 +41,37 @@ import {
 import { THEME_PRESETS, applyTheme } from './theme.js';
 import { navigate } from './transition.js';
 import { installEffects, reveal } from './effects.js';
+import { LANGUAGES, getLanguage, loadLanguage, setLanguage } from './i18n.js';
+import { formatKey, t } from './messages.js';
 
+// Count-mode labels, translated when read.
 const MODE_LABELS = {
-  [COUNT_MODES.DAY1]: {
-    title: 'Ngày 1',
-    hint: 'Ngày bắt đầu tính là ngày thứ nhất (hôm bắt đầu hiện 1).',
-  },
-  [COUNT_MODES.DAY0]: {
-    title: 'Ngày 0',
-    hint: 'Ngày bắt đầu là ngày 0, hôm sau mới là ngày 1.',
-  },
+  [COUNT_MODES.DAY1]: { title: () => t('modeDay1'), hint: () => t('modeDay1Hint') },
+  [COUNT_MODES.DAY0]: { title: () => t('modeDay0'), hint: () => t('modeDay0Hint') },
 };
 
-// Thứ tự màn hình để biết chuyển đi tới (trượt sang trái) hay lùi lại.
+// Screen order, to tell whether a transition goes forward (slides left) or back.
 const SCREEN_ORDER = ['home', 'milestones', 'settings', 'setup'];
 
 const TABS = [
-  { id: 'home', label: 'Trang chính', icon: '♥' },
-  { id: 'milestones', label: 'Mốc', icon: '★' },
-  { id: 'settings', label: 'Cài đặt', icon: '⚙' },
+  { id: 'home', label: () => t('tabHome'), icon: '♥' },
+  { id: 'milestones', label: () => t('tabMilestones'), icon: '★' },
+  { id: 'settings', label: () => t('tabSettings'), icon: '⚙' },
 ];
-
-/** 'YYYY-MM-DD' -> 'DD/MM/YYYY' (chỉ đổi chuỗi, không tính ngày). */
-function formatKey(key) {
-  const [y, m, d] = key.split('-');
-  return `${d}/${m}/${y}`;
-}
 
 function formatTimestamp(ts) {
   return formatKey(toDateKey(new Date(ts)));
 }
 
 function personName(settings, i) {
-  return settings.people[i].name.trim() || `Người ${i + 1}`;
+  return settings.people[i].name.trim() || t('someoneN', { n: i + 1 });
 }
 
 export async function mountApp(root, deps = {}) {
   const storage = deps.storage ?? globalThis.localStorage;
   const nowFn = deps.now ?? (() => new Date());
   const tickMs = deps.tickMs ?? 1000;
+  loadLanguage({ storage, nav: deps.navigator });
 
   let db = null;
   let dbError = null;
@@ -97,17 +91,17 @@ export async function mountApp(root, deps = {}) {
   await loadPhotos();
 
   let screen = settings.startDate ? 'home' : 'setup';
-  let live = null; // phần tử cập nhật mỗi giây ở Trang chính
+  let live = null; // elements on Home that update every second
   let renderedKey = toDateKey(nowFn());
   let toastTimer = null;
   let draft = null;
   let lastScreen = null;
-  let entering = false; // true khi vừa chuyển sang màn hình khác -> chạy hiệu ứng xuất hiện
-  let celebratedKey = null; // ngày đã bắn pháo hoa tự động (mỗi lần mở app, mỗi ngày một lần)
+  let entering = false; // true right after switching screens -> run the enter animations
+  let celebratedKey = null; // day fireworks already auto-launched (once per app launch per day)
   let fireworks = null;
   let fireworksTimer = null;
 
-  // ------------------------------------------------------------------ hiệu ứng (tắt khi máy bật "giảm chuyển động")
+  // ------------------------------------------------------------------ effects (off when the device asks for reduced motion)
   const motionOK = () =>
     typeof window !== 'undefined' &&
     typeof window.matchMedia === 'function' &&
@@ -115,8 +109,8 @@ export async function mountApp(root, deps = {}) {
     !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /**
-   * Số chạy từ 0 lên. Số thật (el) luôn giữ đúng giá trị; chỉ một lớp phủ aria-hidden chạy số rồi tự gỡ,
-   * nên trình đọc màn hình, test và trường hợp app bị ẩn (không có khung hình) đều thấy số đúng.
+   * Count up from 0. The real number (el) always holds the right value; only an aria-hidden overlay animates
+   * and then removes itself, so screen readers, tests and a hidden app (no animation frames) see the right number.
    */
   function countUp(el, target) {
     if (!motionOK() || target < 2) return;
@@ -141,7 +135,7 @@ export async function mountApp(root, deps = {}) {
     });
   }
 
-  /** Tim nhỏ bung ra quanh một phần tử. */
+  /** Small hearts bursting out around an element. */
   function heartBurst(anchor, count = 10) {
     if (!motionOK() || !anchor) return;
     for (let i = 0; i < count; i += 1) {
@@ -157,7 +151,7 @@ export async function mountApp(root, deps = {}) {
     }
   }
 
-  /** Vài trái tim mờ bay lên trong thẻ số ngày (chỉ trang trí). */
+  /** A few faint hearts floating up inside the day-count card (decoration only). */
   function floatingHearts() {
     const spec = [
       [8, 0, 7, 14], [22, 2.6, 9, 10], [41, 5.1, 8, 16], [63, 1.3, 10, 12], [80, 3.8, 7.5, 18], [92, 6.2, 9, 11],
@@ -169,7 +163,7 @@ export async function mountApp(root, deps = {}) {
     );
   }
 
-  // ------------------------------------------------------------------ tiện ích giao diện
+  // ------------------------------------------------------------------ UI helpers
   function notify(message) {
     let el = root.querySelector('.toast');
     if (!el) {
@@ -209,6 +203,32 @@ export async function mountApp(root, deps = {}) {
     });
   }
 
+  /** English / Vietnamese segmented switch. Changing it re-renders the whole app in the new language. */
+  function languageSwitch(cls) {
+    const current = getLanguage();
+    return h(
+      'div',
+      { class: `lang ${cls}`, role: 'group', 'aria-label': t('language') },
+      Object.entries(LANGUAGES).map(([code, label]) =>
+        h(
+          'button',
+          {
+            class: `lang-btn${current === code ? ' active' : ''}`,
+            type: 'button',
+            lang: code,
+            'aria-pressed': String(current === code),
+            onClick: () => {
+              if (getLanguage() === code) return;
+              setLanguage(code, { storage });
+              render();
+            },
+          },
+          label,
+        ),
+      ),
+    );
+  }
+
   function avatar(key, name, cls = '') {
     if (photos[key]) return h('img', { class: `avatar ${cls}`, src: photos[key], alt: name });
     return h('div', { class: `avatar placeholder ${cls}`, 'aria-label': name }, (name.trim()[0] || '♥').toUpperCase());
@@ -223,26 +243,26 @@ export async function mountApp(root, deps = {}) {
       try {
         await fn(...args);
       } catch (err) {
-        notify(err && err.message ? err.message : 'Có lỗi xảy ra');
+        notify(err && err.message ? err.message : t('genericError'));
       }
     };
   }
 
-  // ------------------------------------------------------------------ nhắc sao lưu
+  // ------------------------------------------------------------------ backup reminder
   function reminderBanner(now) {
     const status = backupReminderStatus(settings, now);
     if (!status.due) return null;
     const text = status.neverBackedUp
-      ? `Bạn chưa sao lưu lần nào (đã dùng ${status.sinceReference} ngày).`
-      : `Đã ${status.daysSinceBackup} ngày bạn chưa sao lưu.`;
+      ? t('neverBackedUp', { days: status.sinceReference })
+      : t('daysSinceBackup', { days: status.daysSinceBackup });
     return h(
       'div',
       { class: 'banner', role: 'alert' },
-      h('p', {}, text, ' Xóa app hoặc icon trên màn hình chính là mất hết dữ liệu.'),
+      h('p', {}, text, ' ', t('dataLossWarning')),
       h(
         'div',
         { class: 'banner-actions' },
-        h('button', { class: 'btn small', type: 'button', onClick: safely(doExport) }, 'Sao lưu ngay'),
+        h('button', { class: 'btn small', type: 'button', onClick: safely(doExport) }, t('backupNow')),
         h(
           'button',
           {
@@ -253,13 +273,13 @@ export async function mountApp(root, deps = {}) {
               render();
             },
           },
-          'Để sau',
+          t('later'),
         ),
       ),
     );
   }
 
-  // ------------------------------------------------------------------ phần dùng chung cho trang chính và Mốc
+  // ------------------------------------------------------------------ shared by Home and Milestones
   const milestoneIcon = (m) => (m.passed ? '✓' : m.kind === 'year' ? '💍' : '💗');
 
   function birthdayList() {
@@ -272,7 +292,7 @@ export async function mountApp(root, deps = {}) {
     return upcomingSpecialDays(now, { birthdays: birthdayList() });
   }
 
-  // ------------------------------------------------------------------ ngày kỷ niệm, sinh nhật, ngày lễ: pháo hoa theo từng dịp
+  // ------------------------------------------------------------------ anniversaries, birthdays, holidays: fireworks per occasion
   function showFireworks(items) {
     clearTimeout(fireworksTimer);
     fireworks?.stop();
@@ -295,13 +315,13 @@ export async function mountApp(root, deps = {}) {
         { class: 'celebrate-body' },
         items.map((i) => h('p', {}, h('strong', {}, i.title), i.sub ? h('span', { class: 'sub' }, i.sub) : null)),
         canShowFireworks()
-          ? h('button', { class: 'fire-btn', type: 'button', onClick: () => showFireworks(items) }, 'Bắn pháo hoa lần nữa 🎆')
+          ? h('button', { class: 'fire-btn', type: 'button', onClick: () => showFireworks(items) }, t('fireworksAgain'))
           : null,
       ),
     );
   }
 
-  /** Thanh tiến độ từ mốc vừa qua (hoặc ngày bắt đầu) tới mốc kế tiếp. */
+  /** Progress bar from the last milestone passed (or the start date) to the next one. */
   function progressBar(start, now, mode, next) {
     const passed = listMilestones(start, now, mode)
       .filter((m) => m.passed)
@@ -317,18 +337,18 @@ export async function mountApp(root, deps = {}) {
         {
           class: 'progress',
           role: 'progressbar',
-          'aria-label': `Tiến độ tới mốc ${next.label}`,
+          'aria-label': t('progressTo', { label: next.label }),
           'aria-valuemin': '0',
           'aria-valuemax': '100',
           'aria-valuenow': String(pct),
         },
         h('span', { class: 'progress-fill', style: `width: ${pct}%` }),
       ),
-      h('div', { class: 'progress-meta' }, h('span', {}, passed ? `Từ mốc ${passed.label}` : 'Từ ngày bắt đầu'), h('span', {}, `${pct}%`)),
+      h('div', { class: 'progress-meta' }, h('span', {}, passed ? t('fromMilestone', { label: passed.label }) : t('fromStart')), h('span', {}, `${pct}%`)),
     );
   }
 
-  // ------------------------------------------------------------------ Trang chính
+  // ------------------------------------------------------------------ Home
   function homeScreen(now) {
     const start = settings.startDate;
     const mode = settings.countMode;
@@ -340,13 +360,13 @@ export async function mountApp(root, deps = {}) {
     const shown = future ? -count : count;
     const countEl = h('span', { class: 'count-num' }, String(shown));
     if (entering) countUp(countEl, shown);
-    const clockEl = h('p', { class: 'clock', 'aria-label': 'Đồng hồ giờ phút giây' }, formatClock(clock));
+    const clockEl = h('p', { class: 'clock', 'aria-label': t('clockLabel') }, formatClock(clock));
     live = { clockEl, countEl };
 
     const next = future ? null : nextMilestone(start, now, mode);
     const heartEl = h('span', { class: 'heart', 'aria-hidden': 'true', onClick: () => heartBurst(heartEl, 12) }, '♥');
 
-    // Đúng ngày kỷ niệm, sinh nhật hoặc ngày lễ: hiện lời chúc và tự bắn pháo hoa một lần.
+    // On an anniversary, birthday or holiday: show the greeting and launch fireworks once.
     const celebrations = todayCelebrations({ startDate: start, countMode: mode, birthdays: birthdayList() }, now);
     if (celebrations.length && celebratedKey !== renderedKey) {
       celebratedKey = renderedKey;
@@ -355,9 +375,9 @@ export async function mountApp(root, deps = {}) {
     }
     const parts = [];
     if (ymd) {
-      if (ymd.years) parts.push(`${ymd.years} năm`);
-      if (ymd.months) parts.push(`${ymd.months} tháng`);
-      if (ymd.days || parts.length === 0) parts.push(`${ymd.days} ngày`);
+      if (ymd.years) parts.push(t('years', { n: ymd.years }));
+      if (ymd.months) parts.push(t('months', { n: ymd.months }));
+      if (ymd.days || parts.length === 0) parts.push(t('days', { n: ymd.days }));
     }
 
     return h(
@@ -376,24 +396,20 @@ export async function mountApp(root, deps = {}) {
         'section',
         { class: 'counter' },
         floatingHearts(),
-        future ? h('p', { class: 'caption' }, 'Còn lại tới ngày bắt đầu') : h('p', { class: 'caption' }, 'Chúng mình đã yêu nhau'),
-        h('div', { class: 'count' }, h('span', { class: 'count-box' }, countEl), h('span', { class: 'count-unit' }, 'ngày')),
+        h('p', { class: 'caption' }, future ? t('untilStart') : t('togetherFor')),
+        h('div', { class: 'count' }, h('span', { class: 'count-box' }, countEl), h('span', { class: 'count-unit' }, t('daysUnit', { n: shown }))),
         ymd ? h('p', { class: 'ymd' }, parts.join(' ')) : null,
         clockEl,
-        h('p', { class: 'caption small' }, future ? 'giờ phút giây của hôm nay' : 'giờ phút giây trôi qua trong hôm nay'),
-        h(
-          'p',
-          { class: 'since' },
-          `Bắt đầu từ ${formatKey(start)} · đếm kiểu ${MODE_LABELS[mode].title.toLowerCase()}`,
-        ),
+        h('p', { class: 'caption small' }, future ? t('clockCaptionFuture') : t('clockCaption')),
+        h('p', { class: 'since' }, t('since', { date: formatKey(start), mode: MODE_LABELS[mode].title().toLowerCase() })),
       ),
       next
         ? h(
             'section',
             { class: 'card next' },
-            h('h2', {}, 'Mốc kế tiếp'),
+            h('h2', {}, t('nextMilestone')),
             h('p', { class: 'next-title' }, next.label),
-            h('p', { class: 'next-left' }, next.daysLeft === 0 ? 'Chính là hôm nay!' : `Còn ${next.daysLeft} ngày · ${formatKey(next.dateKey)}`),
+            h('p', { class: 'next-left' }, next.daysLeft === 0 ? t('today') : t('leftWithDate', { n: next.daysLeft, date: formatKey(next.dateKey) })),
             progressBar(start, now, mode, next),
           )
         : null,
@@ -411,15 +427,15 @@ export async function mountApp(root, deps = {}) {
       h(
         'div',
         { class: 'special-body' },
-        h('p', { class: 'special-label' }, 'Sắp tới'),
+        h('p', { class: 'special-label' }, t('upcoming')),
         h('strong', {}, d.name),
-        h('span', { class: 'sub' }, `${formatKey(d.dateKey)}${d.age != null ? ` · tròn ${d.age} tuổi` : ''}`),
+        h('span', { class: 'sub' }, `${formatKey(d.dateKey)}${d.age != null ? t('turning', { age: d.age }) : ''}`),
       ),
-      h('span', { class: 'badge pill' }, d.daysLeft === 0 ? 'Hôm nay!' : `còn ${d.daysLeft} ngày`),
+      h('span', { class: 'badge pill' }, d.daysLeft === 0 ? t('badgeToday') : t('badgeLeft', { n: d.daysLeft })),
     );
   }
 
-  // ------------------------------------------------------------------ Danh sách mốc
+  // ------------------------------------------------------------------ Milestones
   function milestonesScreen(now) {
     const start = settings.startDate;
     const mode = settings.countMode;
@@ -434,27 +450,27 @@ export async function mountApp(root, deps = {}) {
         { class: `row${m.passed ? ' passed' : ''}${m === next ? ' next' : ''}` },
         h('span', { class: 'row-icon', 'aria-hidden': 'true' }, milestoneIcon(m)),
         h('div', { class: 'row-body' }, h('strong', {}, m.label), h('span', { class: 'sub' }, formatKey(m.dateKey))),
-        h('span', { class: 'badge pill' }, m.passed ? '✓ đã qua' : m.daysLeft === 0 ? 'Hôm nay!' : `còn ${m.daysLeft} ngày`),
+        h('span', { class: 'badge pill' }, m.passed ? t('badgePassed') : m.daysLeft === 0 ? t('badgeToday') : t('badgeLeft', { n: m.daysLeft })),
       );
 
     return h(
       'main',
       { class: 'screen list' },
-      h('h1', {}, 'Mốc kỷ niệm'),
-      future ? h('p', { class: 'note' }, 'Ngày bắt đầu còn ở tương lai nên các mốc bên dưới chưa tới.') : null,
+      h('h1', {}, t('milestonesTitle')),
+      future ? h('p', { class: 'note' }, t('futureNote')) : null,
       next
         ? h(
             'section',
             { class: 'card next' },
-            h('h2', {}, 'Đếm ngược tới mốc kế tiếp'),
+            h('h2', {}, t('countdownNext')),
             h('p', { class: 'next-title' }, next.label),
-            h('p', { class: 'next-left' }, next.daysLeft === 0 ? 'Chính là hôm nay!' : `Còn ${next.daysLeft} ngày`),
+            h('p', { class: 'next-left' }, next.daysLeft === 0 ? t('today') : t('left', { n: next.daysLeft })),
             h('p', { class: 'sub' }, formatKey(next.dateKey)),
             progressBar(start, now, mode, next),
           )
         : null,
       h('ul', { class: 'rows timeline' }, items.map(milestoneRow)),
-      h('h1', { class: 'spaced' }, 'Ngày đặc biệt'),
+      h('h1', { class: 'spaced' }, t('specialDays')),
       h(
         'ul',
         { class: 'rows' },
@@ -467,27 +483,27 @@ export async function mountApp(root, deps = {}) {
               'div',
               { class: 'row-body' },
               h('strong', {}, d.name),
-              h('span', { class: 'sub' }, `${formatKey(d.dateKey)}${d.age != null ? ` · tròn ${d.age} tuổi` : ''}`),
+              h('span', { class: 'sub' }, `${formatKey(d.dateKey)}${d.age != null ? t('turning', { age: d.age }) : ''}`),
             ),
-            h('span', { class: 'badge pill' }, d.daysLeft === 0 ? 'Hôm nay!' : `còn ${d.daysLeft} ngày`),
+            h('span', { class: 'badge pill' }, d.daysLeft === 0 ? t('badgeToday') : t('badgeLeft', { n: d.daysLeft })),
           ),
         ),
       ),
     );
   }
 
-  // ------------------------------------------------------------------ Thiết lập
+  // ------------------------------------------------------------------ Setup
   function startSetup() {
     draft = {
       startDate: settings.startDate ?? '',
       people: settings.people.map((p) => ({ ...p })),
-      avatars: {}, // key -> bản ghi mới | null (xóa)
+      avatars: {}, // key -> new photo record | null (remove)
       error: '',
     };
     go('setup');
   }
 
-  /** Chuyển sang màn `next` có hiệu ứng (xem transition.js). */
+  /** Switch to screen `next` with a transition (see transition.js). */
   function go(next) {
     const dir = Math.sign(SCREEN_ORDER.indexOf(next) - SCREEN_ORDER.indexOf(screen));
     navigate(() => {
@@ -502,7 +518,7 @@ export async function mountApp(root, deps = {}) {
     const paint = () => {
       const rec = draft.avatars[key];
       preview.replaceChildren();
-      const name = draft.people[i].name || `Người ${i + 1}`;
+      const name = draft.people[i].name || t('someoneN', { n: i + 1 });
       if (rec) preview.append(h('img', { class: 'avatar big', src: photoToDataUrl(rec), alt: name }));
       else if (rec === undefined && photos[key]) preview.append(h('img', { class: 'avatar big', src: photos[key], alt: name }));
       else preview.append(h('div', { class: 'avatar big placeholder' }, (name.trim()[0] || '♥').toUpperCase()));
@@ -527,7 +543,7 @@ export async function mountApp(root, deps = {}) {
       h(
         'div',
         { class: 'avatar-actions' },
-        h('label', { class: 'btn small', for: `file-${key}` }, 'Chọn ảnh'),
+        h('label', { class: 'btn small', for: `file-${key}` }, t('choosePhoto')),
         input,
         h(
           'button',
@@ -540,7 +556,7 @@ export async function mountApp(root, deps = {}) {
               paint();
             },
           },
-          'Bỏ ảnh',
+          t('removePhoto'),
         ),
       ),
     );
@@ -554,17 +570,17 @@ export async function mountApp(root, deps = {}) {
       h(
         'fieldset',
         { class: 'card person-form' },
-        h('legend', {}, `Người thứ ${i + 1}`),
+        h('legend', {}, t('personN', { n: i + 1 })),
         avatarPicker(`avatar${i + 1}`, i),
         h(
           'label',
           { class: 'field' },
-          h('span', {}, 'Tên'),
+          h('span', {}, t('name')),
           h('input', {
             type: 'text',
             maxLength: 40,
             value: draft.people[i].name,
-            placeholder: i === 0 ? 'Tên của bạn' : 'Tên người ấy',
+            placeholder: i === 0 ? t('yourName') : t('partnerName'),
             autocomplete: 'off',
             onInput: (e) => {
               draft.people[i].name = e.target.value;
@@ -574,7 +590,7 @@ export async function mountApp(root, deps = {}) {
         h(
           'label',
           { class: 'field' },
-          h('span', {}, 'Sinh nhật (không bắt buộc)'),
+          h('span', {}, t('birthdayOptional')),
           h('input', {
             type: 'date',
             value: draft.people[i].birthday,
@@ -588,8 +604,9 @@ export async function mountApp(root, deps = {}) {
     return h(
       'main',
       { class: 'screen setup' },
-      h('h1', {}, hasData ? 'Sửa thông tin' : 'Chào mừng!'),
-      !hasData ? h('p', { class: 'note' }, 'Điền ngày bắt đầu yêu nhau để app đếm giúp bạn. Mọi thứ chỉ lưu trên máy này.') : null,
+      languageSwitch('lang-switch'),
+      h('h1', {}, hasData ? t('editInfo') : t('welcome')),
+      !hasData ? h('p', { class: 'note' }, t('welcomeNote')) : null,
       h(
         'form',
         {
@@ -602,7 +619,7 @@ export async function mountApp(root, deps = {}) {
         h(
           'label',
           { class: 'field big' },
-          h('span', {}, 'Ngày bắt đầu yêu nhau'),
+          h('span', {}, t('startDate')),
           h('input', {
             type: 'date',
             name: 'startDate',
@@ -620,9 +637,9 @@ export async function mountApp(root, deps = {}) {
           'div',
           { class: 'form-actions' },
           hasData
-            ? h('button', { class: 'btn ghost', type: 'button', onClick: () => { draft = null; go('settings'); } }, 'Hủy')
+            ? h('button', { class: 'btn ghost', type: 'button', onClick: () => { draft = null; go('settings'); } }, t('cancel'))
             : null,
-          h('button', { class: 'btn', type: 'submit' }, 'Lưu'),
+          h('button', { class: 'btn', type: 'submit' }, t('save')),
         ),
       ),
     );
@@ -630,12 +647,12 @@ export async function mountApp(root, deps = {}) {
 
   async function saveSetup(errorEl) {
     if (!isValidDateKey(draft.startDate)) {
-      draft.error = 'Hãy chọn ngày bắt đầu hợp lệ.';
+      draft.error = t('invalidStart');
       errorEl.textContent = draft.error;
       return;
     }
     if (!db && Object.keys(draft.avatars).length) {
-      draft.error = 'Trình duyệt không cho lưu ảnh (IndexedDB bị chặn).';
+      draft.error = t('photosBlocked');
       errorEl.textContent = draft.error;
       return;
     }
@@ -655,9 +672,9 @@ export async function mountApp(root, deps = {}) {
     go('home');
   }
 
-  // ------------------------------------------------------------------ Cài đặt
+  // ------------------------------------------------------------------ Settings
   async function setBackground(file) {
-    if (!db) throw new Error('Trình duyệt không cho lưu ảnh (IndexedDB bị chặn).');
+    if (!db) throw new Error(t('photosBlocked'));
     await putPhoto(db, await compressImage(file, 'background'));
     await loadPhotos();
     render();
@@ -665,7 +682,7 @@ export async function mountApp(root, deps = {}) {
 
   function settingsScreen(now) {
     const status = backupReminderStatus(settings, now);
-    const lastBackup = settings.lastBackupAt == null ? 'Chưa sao lưu lần nào' : `Lần gần nhất: ${formatTimestamp(settings.lastBackupAt)}`;
+    const lastBackup = settings.lastBackupAt == null ? t('neverBackup') : t('lastBackup', { date: formatTimestamp(settings.lastBackupAt) });
     const bgInput = h('input', {
       type: 'file',
       accept: 'image/*',
@@ -680,12 +697,13 @@ export async function mountApp(root, deps = {}) {
     return h(
       'main',
       { class: 'screen settings' },
-      h('h1', {}, 'Cài đặt'),
-      dbError ? h('p', { class: 'error' }, 'Trình duyệt chặn IndexedDB nên không lưu được ảnh.') : null,
+      h('h1', {}, t('settingsTitle')),
+      dbError ? h('p', { class: 'error' }, t('photosBlockedNote')) : null,
+      h('section', { class: 'card' }, h('h2', {}, t('language')), languageSwitch('lang-choices')),
       h(
         'section',
         { class: 'card' },
-        h('h2', {}, 'Cách đếm ngày'),
+        h('h2', {}, t('countMode')),
         ...Object.values(COUNT_MODES).map((mode) =>
           h(
             'label',
@@ -700,14 +718,14 @@ export async function mountApp(root, deps = {}) {
                 render();
               },
             }),
-            h('span', {}, h('strong', {}, MODE_LABELS[mode].title), h('span', { class: 'sub' }, MODE_LABELS[mode].hint)),
+            h('span', {}, h('strong', {}, MODE_LABELS[mode].title()), h('span', { class: 'sub' }, MODE_LABELS[mode].hint())),
           ),
         ),
       ),
       h(
         'section',
         { class: 'card' },
-        h('h2', {}, 'Màu chủ đề'),
+        h('h2', {}, t('themeColor')),
         h(
           'div',
           { class: 'swatches' },
@@ -726,11 +744,11 @@ export async function mountApp(root, deps = {}) {
           ),
           h(
             'label',
-            { class: 'swatch custom', title: 'Chọn màu khác' },
+            { class: 'swatch custom', title: t('otherColor') },
             h('input', {
               type: 'color',
               value: settings.themeColor,
-              'aria-label': 'Chọn màu khác',
+              'aria-label': t('otherColor'),
               onChange: (e) => {
                 persistSettings({ ...settings, themeColor: e.target.value });
                 render();
@@ -742,12 +760,12 @@ export async function mountApp(root, deps = {}) {
       h(
         'section',
         { class: 'card' },
-        h('h2', {}, 'Ảnh nền'),
-        photos.background ? h('img', { class: 'bg-preview', src: photos.background, alt: 'Ảnh nền hiện tại' }) : h('p', { class: 'sub' }, 'Chưa chọn ảnh nền.'),
+        h('h2', {}, t('background')),
+        photos.background ? h('img', { class: 'bg-preview', src: photos.background, alt: t('currentBackground') }) : h('p', { class: 'sub' }, t('noBackground')),
         h(
           'div',
           { class: 'row-actions' },
-          h('label', { class: 'btn small', for: 'file-background' }, 'Chọn ảnh'),
+          h('label', { class: 'btn small', for: 'file-background' }, t('choosePhoto')),
           bgInput,
           photos.background
             ? h(
@@ -761,7 +779,7 @@ export async function mountApp(root, deps = {}) {
                     render();
                   }),
                 },
-                'Bỏ ảnh nền',
+                t('removeBackground'),
               )
             : null,
         ),
@@ -769,43 +787,43 @@ export async function mountApp(root, deps = {}) {
       h(
         'section',
         { class: 'card' },
-        h('h2', {}, 'Thông tin cặp đôi'),
-        h('p', { class: 'sub' }, `Bắt đầu: ${formatKey(settings.startDate)} · ${personName(settings, 0)} & ${personName(settings, 1)}`),
-        h('button', { class: 'btn small', type: 'button', onClick: startSetup }, 'Sửa thông tin'),
+        h('h2', {}, t('coupleInfo')),
+        h('p', { class: 'sub' }, t('coupleSummary', { date: formatKey(settings.startDate), a: personName(settings, 0), b: personName(settings, 1) })),
+        h('button', { class: 'btn small', type: 'button', onClick: startSetup }, t('editInfo')),
       ),
       h(
         'section',
         { class: 'card' },
-        h('h2', {}, 'Sao lưu & khôi phục'),
-        h('p', { class: 'sub' }, 'Dữ liệu chỉ nằm trên máy này. Xóa app hoặc icon trên màn hình chính là mất hết, nên hãy sao lưu ra 1 file và cất ở nơi an toàn.'),
+        h('h2', {}, t('backupTitle')),
+        h('p', { class: 'sub' }, t('backupNote')),
         h('p', { class: status.due ? 'error' : 'sub' }, lastBackup),
         h(
           'div',
           { class: 'row-actions' },
-          h('button', { class: 'btn small', type: 'button', onClick: safely(doExport) }, 'Sao lưu ra file'),
-          h('button', { class: 'btn small ghost', type: 'button', onClick: safely(doImport) }, 'Khôi phục từ file'),
+          h('button', { class: 'btn small', type: 'button', onClick: safely(doExport) }, t('backupToFile')),
+          h('button', { class: 'btn small ghost', type: 'button', onClick: safely(doImport) }, t('restoreFromFile')),
         ),
       ),
     );
   }
 
-  // ------------------------------------------------------------------ sao lưu / khôi phục
+  // ------------------------------------------------------------------ backup / restore
   async function doExport() {
-    if (!db) throw new Error('Không đọc được ảnh nên chưa sao lưu được (IndexedDB bị chặn).');
+    if (!db) throw new Error(t('exportBlocked'));
     const now = nowFn();
     const { filename, text } = await createBackupFile(db, now, storage);
     const result = await getFileAdapter().saveTextFile({ filename, text, mime: 'application/json' });
     if (!result.saved) {
-      notify('Đã hủy, chưa có file sao lưu nào.');
+      notify(t('exportCancelled'));
       return;
     }
     settings = markBackedUp(now, storage);
-    notify('Đã tạo file sao lưu.');
+    notify(t('exportDone'));
     render();
   }
 
   async function doImport() {
-    if (!db) throw new Error('Không ghi được ảnh nên chưa khôi phục được (IndexedDB bị chặn).');
+    if (!db) throw new Error(t('importBlocked'));
     const picked = await getFileAdapter().pickTextFile();
     if (!picked) return;
     let parsed;
@@ -814,29 +832,33 @@ export async function mountApp(root, deps = {}) {
     } catch (err) {
       if (err instanceof BackupError) {
         await dialog({
-          title: 'Không dùng được file này',
-          body: [err.message, 'Dữ liệu hiện tại trên máy vẫn được giữ nguyên.'],
-          confirmText: 'Đã hiểu',
+          title: t('badFileTitle'),
+          body: [err.message, t('dataKept')],
+          confirmText: t('gotIt'),
         });
         return;
       }
       throw err;
     }
     const info = [
-      `File sao lưu ngày ${formatTimestamp(Date.parse(parsed.exportedAt))}: bắt đầu ${parsed.settings.startDate ? formatKey(parsed.settings.startDate) : 'chưa đặt'}, ${parsed.photos.length} ảnh.`,
-      'Khôi phục sẽ GHI ĐÈ toàn bộ dữ liệu hiện tại trên máy này (ngày, tên, ảnh, cài đặt).',
+      t('backupInfo', {
+        date: formatTimestamp(Date.parse(parsed.exportedAt)),
+        start: parsed.settings.startDate ? formatKey(parsed.settings.startDate) : t('notSet'),
+        photos: parsed.photos.length,
+      }),
+      t('overwriteWarning'),
     ];
-    const ok = await dialog({ title: 'Khôi phục dữ liệu?', body: info, confirmText: 'Ghi đè', cancelText: 'Hủy' });
+    const ok = await dialog({ title: t('restoreTitle'), body: info, confirmText: t('overwrite'), cancelText: t('cancel') });
     if (!ok) return;
     settings = await restoreBackup(db, parsed, nowFn(), storage);
     await loadPhotos();
     draft = null;
     screen = settings.startDate ? 'home' : 'setup';
     render();
-    notify('Đã khôi phục dữ liệu.');
+    notify(t('restored'));
   }
 
-  // ------------------------------------------------------------------ khung chung và vòng cập nhật
+  // ------------------------------------------------------------------ shell and update loop
   function render() {
     const now = nowFn();
     renderedKey = toDateKey(now);
@@ -845,7 +867,7 @@ export async function mountApp(root, deps = {}) {
     root.replaceChildren();
     root.className = 'app';
     applyTheme(root, settings.themeColor);
-    // Gán cả lên <html> để nền trang và dải thanh trạng thái (nằm ngoài .app) cũng đổi theo màu chủ đề.
+    // Also set on <html> so the page background and status-bar strip (outside .app) follow the theme color.
     if (root.ownerDocument?.documentElement) applyTheme(root.ownerDocument.documentElement, settings.themeColor);
     root.style.backgroundImage = photos.background ? `url("${photos.background}")` : '';
     root.classList.toggle('has-bg', Boolean(photos.background));
@@ -869,19 +891,19 @@ export async function mountApp(root, deps = {}) {
       root.append(
         h(
           'nav',
-          { class: 'tabs', 'aria-label': 'Điều hướng' },
-          TABS.map((t) =>
+          { class: 'tabs', 'aria-label': t('navLabel') },
+          TABS.map((tab) =>
             h(
               'button',
               {
-                class: `tab${screen === t.id ? ' active' : ''}`,
+                class: `tab${screen === tab.id ? ' active' : ''}`,
                 type: 'button',
-                'aria-current': screen === t.id ? 'page' : null,
-                onClick: () => go(t.id),
+                'aria-current': screen === tab.id ? 'page' : null,
+                onClick: () => go(tab.id),
               },
-              screen === t.id ? h('span', { class: 'tab-pill', 'aria-hidden': 'true' }) : null,
-              h('span', { class: 'tab-icon', 'aria-hidden': 'true' }, t.icon),
-              t.label,
+              screen === tab.id ? h('span', { class: 'tab-pill', 'aria-hidden': 'true' }) : null,
+              h('span', { class: 'tab-icon', 'aria-hidden': 'true' }, tab.icon),
+              tab.label(),
             ),
           ),
         ),
@@ -891,7 +913,7 @@ export async function mountApp(root, deps = {}) {
     if (entering) reveal(root);
   }
 
-  /** Mỗi giây: đổi ngày (qua 0h giờ địa phương) thì vẽ lại cả màn hình, không thì chỉ chạy đồng hồ. */
+  /** Every second: re-render everything when the local date changes (past midnight), otherwise just tick the clock. */
   function tick() {
     const now = nowFn();
     if (toDateKey(now) !== renderedKey) {

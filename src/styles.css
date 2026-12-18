@@ -1,4 +1,4 @@
-/* Giao diện ưu tiên điện thoại. Màu chủ đạo CHƯA CHỐT (tạm #e8577a), đổi được trong Cài đặt. */
+/* Mobile-first UI. Primary color NOT FINAL (provisional #e8577a), changeable in Settings. */
 :root, .app {
   --color-primary: #e8577a;
   --on-primary: #ffffff;
@@ -17,7 +17,7 @@
 
 html { --sat: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)); --sab: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)); }
 html, body { margin: 0; min-height: 100%; background: var(--soft, #fff4f6); }
-/* Dải che vùng thanh trạng thái để nội dung cuộn không chạy lẫn vào đồng hồ/pin (Android tràn viền). */
+/* Strip covering the status-bar area so scrolling content doesn't run into the clock/battery (Android edge-to-edge). */
 body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: var(--sat); background: var(--soft, #fff4f6); z-index: 20; pointer-events: none; }
 
 .app {
@@ -49,7 +49,7 @@ p { margin: 0; line-height: 1.45; }
 .sub { display: block; }
 .error { color: var(--danger); font-size: 0.95rem; min-height: 1.2em; }
 
-/* Trang chính */
+/* Main page */
 .couple { display: flex; align-items: center; justify-content: center; gap: 18px; margin-top: 6px; }
 .person { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 38%; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
 .heart { color: var(--color-primary); font-size: 1.8rem; }
@@ -83,7 +83,7 @@ p { margin: 0; line-height: 1.45; }
 .next-title { font-size: 1.6rem; font-weight: 800; color: var(--color-primary); }
 .next-left { font-size: 1.05rem; font-weight: 600; }
 
-/* Danh sách */
+/* List */
 .rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .row {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
@@ -94,7 +94,7 @@ p { margin: 0; line-height: 1.45; }
 .row.next { border-color: var(--color-primary); box-shadow: 0 0 0 2px var(--soft-border); }
 .badge { font-size: 0.85rem; font-weight: 600; color: var(--color-primary); white-space: nowrap; }
 
-/* Biểu mẫu */
+/* Form */
 form { display: flex; flex-direction: column; gap: 14px; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 0.92rem; color: var(--muted); }
 .field.big { font-size: 1rem; }
@@ -138,7 +138,7 @@ legend { font-weight: 700; padding: 0 6px; }
 .banner .btn { border-color: #8a6a00; background: #8a6a00; color: #fff; }
 .banner .btn.ghost { background: transparent; color: #4a3a00; }
 
-/* Thanh điều hướng dưới */
+/* Bottom navigation bar */
 .tabs {
   position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: 100%; max-width: 520px;
   display: flex; background: #fff; border-top: 1px solid var(--soft-border);
@@ -151,7 +151,7 @@ legend { font-weight: 700; padding: 0 6px; }
 .tab.active { color: var(--color-primary); font-weight: 700; }
 .tab-icon { font-size: 1.3rem; line-height: 1; }
 
-/* Hộp thoại và thông báo */
+/* Dialogs and notices */
 .overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 20; }
 .dialog { background: #fff; border-radius: var(--radius); padding: 20px; max-width: 420px; width: 100%; display: flex; flex-direction: column; gap: 10px; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
@@ -162,10 +162,10 @@ legend { font-weight: 700; padding: 0 6px; }
 }
 .toast.show { opacity: 1; }
 
-/* ===== Giao diện đợt 2: font tiếng Việt, thẻ số ngày chuyển sắc có họa tiết tim, thanh tiến độ, dòng thời gian mốc ===== */
+/* ===== Look, round 2: Vietnamese font, gradient day-count card with heart pattern, progress bar, milestone timeline ===== */
 :root, .app {
   font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  /* Dải chuyển sắc làm tối màu chủ đạo 20–38% để chữ trắng đọc rõ (màu hồng mặc định ≥4.7:1; cam, màu sáng nhất, ~4.3:1 ở góc sáng nhất). */
+  /* Gradient darkens the primary color by 20-38% so white text reads clearly (default pink >=4.7:1; orange, the lightest color, ~4.3:1 at its lightest corner). */
   --primary-mid: color-mix(in srgb, var(--color-primary) 80%, #1a0a10);
   --primary-deep: color-mix(in srgb, var(--color-primary) 62%, #1a0a10);
   --primary-ink: color-mix(in srgb, var(--color-primary) 66%, #1a0a10);
@@ -191,7 +191,7 @@ h1 { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; }
 h2 { font-size: 1.08rem; font-weight: 700; }
 .screen.setup h1::before { content: '💞'; display: block; font-size: 2.6rem; margin-bottom: 8px; }
 
-/* Cặp đôi: hai ảnh nối nhau bằng trái tim trong vòng tròn trắng */
+/* Couple: two photos joined by a heart in a white circle */
 .couple { gap: 0; margin-top: 4px; }
 .avatar { width: 92px; height: 92px; border: 4px solid #fff; box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 30%, #ffffff), 0 10px 22px rgba(0, 0, 0, 0.12); }
 .person { font-size: 1.05rem; font-weight: 700; gap: 10px; }
@@ -204,7 +204,7 @@ h2 { font-size: 1.08rem; font-weight: 700; }
 }
 @keyframes beat { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.16); } 24% { transform: scale(1); } 36% { transform: scale(1.1); } 48% { transform: scale(1); } }
 
-/* Thẻ số ngày */
+/* Day-count card */
 .counter {
   position: relative; overflow: hidden; color: #fff;
   border-radius: 30px; padding: 26px 18px 20px;
@@ -222,7 +222,7 @@ h2 { font-size: 1.08rem; font-weight: 700; }
 .counter .caption.small { margin-top: 6px; }
 .counter .since { color: rgba(255, 255, 255, 0.9); font-size: 0.85rem; border-top: 1px solid rgba(255, 255, 255, 0.22); padding-top: 12px; margin-top: 14px; }
 
-/* Thẻ và dòng */
+/* Cards and rows */
 .card, .row { background: rgba(255, 255, 255, 0.97); border: 1px solid var(--card-border); box-shadow: var(--shadow-soft); }
 .card { padding: 16px 18px; }
 fieldset.card { border: 1px solid var(--soft-border); }
@@ -246,7 +246,7 @@ fieldset.card { border: 1px solid var(--soft-border); }
 
 .badge.pill { background: var(--primary-wash); color: var(--primary-ink); padding: 6px 11px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
 
-/* Danh sách mốc dạng dòng thời gian */
+/* Milestone list as a timeline */
 .rows { gap: 10px; }
 .row { border-radius: 18px; padding: 11px 14px; gap: 12px; }
 .row-icon { width: 40px; height: 40px; border-radius: 50%; font-size: 1.1rem; }
@@ -259,17 +259,17 @@ fieldset.card { border: 1px solid var(--soft-border); }
 .rows.timeline::before { content: ''; position: absolute; left: 34px; top: 24px; bottom: 24px; width: 2px; background: var(--soft-border); }
 .rows.timeline .row { position: relative; }
 
-/* Cài đặt: lựa chọn dạng ô */
+/* Settings: tile-style choices */
 .choice { border: 1.5px solid var(--soft-border); border-radius: 16px; padding: 12px 14px; margin-top: 8px; transition: background-color 0.15s, border-color 0.15s; }
 .choice:has(input:checked) { border-color: var(--color-primary); background: color-mix(in srgb, var(--color-primary) 7%, #ffffff); }
 .swatch.selected { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--text); }
 
-/* Nút và ô nhập */
+/* Buttons and inputs */
 .btn { box-shadow: 0 6px 14px color-mix(in srgb, var(--color-primary) 28%, transparent); letter-spacing: 0.01em; }
 .btn.ghost { box-shadow: none; background: #fff; }
 input[type='text'], input[type='date'] { border-radius: 14px; background: #fff; }
 
-/* Thanh điều hướng dưới */
+/* Bottom navigation bar */
 .tabs {
   background: rgba(255, 255, 255, 0.86); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
   border-top: 1px solid var(--card-border); box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.04);
@@ -280,7 +280,7 @@ input[type='text'], input[type='date'] { border-radius: 14px; background: #fff; 
 
 @media (prefers-reduced-motion: reduce) { .heart { animation: none; } .choice, .tab { transition: none; } }
 
-/* ===== Hiệu ứng chuyển động (đợt 3). Chỉ chạy khi chuyển màn hình (.app.entering); tắt hết khi máy bật "giảm chuyển động". ===== */
+/* ===== Motion effects (round 3). Only run when changing screens (.app.entering); all off when the device prefers reduced motion. ===== */
 @keyframes rise-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @keyframes slide-in { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
 @keyframes pop-in { 0% { opacity: 0; transform: scale(0.6); } 70% { opacity: 1; transform: scale(1.08); } 100% { transform: scale(1); } }
@@ -301,7 +301,7 @@ input[type='text'], input[type='date'] { border-radius: 14px; background: #fff; 
 @keyframes overlay-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes dialog-in { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: none; } }
 
-/* Màn hình và thẻ xuất hiện lần lượt */
+/* Screens and cards appear one after another */
 .app.entering .screen > * { animation: rise-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .app.entering .screen > *:nth-child(2) { animation-delay: 70ms; }
 .app.entering .screen > *:nth-child(3) { animation-delay: 140ms; }
@@ -324,7 +324,7 @@ input[type='text'], input[type='date'] { border-radius: 14px; background: #fff; 
 .app.entering .couple .person:last-child .avatar { animation-delay: 90ms; }
 .app.entering .tab.active .tab-icon { animation: pop-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
-/* Thanh tiến độ chạy tới mức hiện tại, có vệt sáng lướt qua */
+/* Progress bar runs up to the current level, with a light sweep passing over it */
 .progress-fill { position: relative; overflow: hidden; transform-origin: left center; }
 .app.entering .progress-fill { animation: grow-x 1.1s 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .progress-fill::after {
@@ -333,12 +333,12 @@ input[type='text'], input[type='date'] { border-radius: 14px; background: #fff; 
   animation: shine 2.8s 1.4s ease-in-out infinite;
 }
 
-/* Số chạy: lớp phủ đè đúng chỗ số thật, số thật tạm ẩn chữ */
+/* Count-up number: an overlay sits exactly over the real number, whose text is temporarily hidden */
 .count-box { position: relative; display: inline-block; }
 .count-num.counting { color: transparent !important; text-shadow: none !important; }
 .count-ghost { position: absolute; left: 0; right: 0; top: 0; text-align: center; white-space: nowrap; }
 
-/* Tim bay trong thẻ số ngày */
+/* Hearts floating in the day-count card */
 .counter > * { position: relative; z-index: 1; }
 .counter > .floats { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .float-heart {
@@ -348,7 +348,7 @@ input[type='text'], input[type='date'] { border-radius: 14px; background: #fff; 
   animation: float-up var(--t) var(--d) ease-in-out infinite;
 }
 
-/* Bấm trái tim: tim nhỏ bung ra */
+/* Tapping the heart: small hearts burst out */
 .heart { position: relative; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .burst {
   position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; pointer-events: none;
@@ -357,7 +357,7 @@ input[type='text'], input[type='date'] { border-radius: 14px; background: #fff; 
   animation: burst-out 1.1s var(--bd) cubic-bezier(0.15, 0.7, 0.3, 1) both;
 }
 
-/* Phản hồi khi bấm */
+/* Press feedback */
 .btn, .tab, .swatch, .choice, .row { -webkit-tap-highlight-color: transparent; }
 .btn, .swatch { transition: transform 0.12s ease, box-shadow 0.12s ease; }
 .btn:active { transform: scale(0.96); box-shadow: none; }
@@ -365,7 +365,7 @@ input[type='text'], input[type='date'] { border-radius: 14px; background: #fff; 
 .tab:active .tab-icon { transform: scale(0.88); }
 .tab-icon { transition: transform 0.12s ease, background-color 0.2s ease, padding 0.2s ease; }
 
-/* Hộp thoại và thông báo */
+/* Dialogs and notices */
 .overlay { animation: overlay-in 0.2s ease-out both; }
 .dialog { animation: dialog-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .toast { transform: translate(-50%, 14px); transition: opacity 0.2s, transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -381,7 +381,7 @@ input[type='text'], input[type='date'] { border-radius: 14px; background: #fff; 
 
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
 
-/* ---------------------------------------------------------------- Ngày kỷ niệm, sinh nhật: lời chúc và pháo hoa tim */
+/* ---------------------------------------------------------------- Anniversaries, birthdays: greetings and heart fireworks */
 .celebrate {
   position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px;
   padding: 16px 18px; border-radius: var(--radius); color: #fff;
@@ -422,14 +422,14 @@ input[type='text'], input[type='date'] { border-radius: 14px; background: #fff; 
 @keyframes celebrate-shine { 0% { left: -40%; } 55%, 100% { left: 120%; } }
 @keyframes wiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-10deg) scale(1.06); } 40% { transform: rotate(8deg); } 60% { transform: rotate(-4deg); } }
 
-/* Lớp pháo hoa phủ cả màn hình (kể cả dải thanh trạng thái), không chặn chạm, tự mờ rồi gỡ. */
+/* Fireworks layer covering the whole screen (including the status-bar strip), ignores touches, fades out then is removed. */
 .fireworks {
   position: fixed; inset: 0; z-index: 25; pointer-events: none;
   background: radial-gradient(120% 80% at 50% 30%, rgba(34, 8, 24, 0.66), rgba(12, 3, 9, 0.84));
   animation: fw-in 0.5s ease-out both; transition: opacity 0.7s ease;
 }
 .fireworks.out { opacity: 0; }
-/* Màu trời riêng cho từng dịp (mặc định ở trên là đỏ rượu cho mốc yêu nhau). */
+/* Per-occasion sky colors (the default above is wine red for love milestones). */
 .fireworks.theme-birthday { background: radial-gradient(120% 80% at 50% 30%, rgba(34, 26, 84, 0.68), rgba(8, 6, 30, 0.86)); }
 .fireworks.theme-valentine { background: radial-gradient(120% 80% at 50% 30%, rgba(70, 4, 18, 0.7), rgba(22, 0, 6, 0.88)); }
 .fireworks.theme-intl-womens-day { background: radial-gradient(120% 80% at 50% 30%, rgba(52, 14, 80, 0.68), rgba(16, 4, 30, 0.88)); }
@@ -456,8 +456,8 @@ input[type='text'], input[type='date'] { border-radius: 14px; background: #fff; 
   .celebrate::after, .celebrate-icon { animation: none; }
 }
 
-/* ---------------------------------------------------------------- Giao diện đợt 4: nền cực quang, thẻ kính mờ, thanh điều hướng nổi
-   Mọi màu đều suy ra từ --color-primary nên đổi màu chủ đề trong Cài đặt vẫn đồng bộ. */
+/* ---------------------------------------------------------------- Look, round 4: aurora background, frosted cards, floating navigation bar
+   Every color derives from --color-primary, so changing the theme color in Settings stays in sync. */
 :root, .app {
   --glass: rgba(255, 255, 255, 0.72);
   --glass-strong: rgba(255, 255, 255, 0.88);
@@ -467,7 +467,7 @@ input[type='text'], input[type='date'] { border-radius: 14px; background: #fff; 
 }
 html { background-color: #fffafb; }
 body { background: transparent; }
-/* Nền cực quang nằm trên một lớp cố định riêng: cuộn trang không phải vẽ lại nền. */
+/* The aurora background sits on its own fixed layer: scrolling doesn't repaint the background. */
 html::before {
   content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
@@ -477,11 +477,11 @@ html::before {
     linear-gradient(180deg, color-mix(in srgb, var(--color-primary) 7%, #fffafb) 0%, #fffdfd 100%);
 }
 
-/* Tiêu đề màn hình */
+/* Screen title */
 h1 { font-size: 1.9rem; letter-spacing: -0.03em; line-height: 1.15; }
 .screen > h1:first-child { margin-top: 2px; }
 
-/* Thẻ trắng mờ đục. Không dùng backdrop-filter: đo trên máy thật, nó làm khựng khung hình khi chuyển màn. */
+/* Opaque frosted-white card. No backdrop-filter: measured on a real device, it stutters frames during screen changes. */
 .card, .row {
   background: rgba(255, 255, 255, 0.84);
   border: 1px solid var(--glass-edge);
@@ -489,12 +489,12 @@ h1 { font-size: 1.9rem; letter-spacing: -0.03em; line-height: 1.15; }
 }
 .card { border-radius: 24px; padding: 18px 20px; }
 fieldset.card { border: 1px solid var(--glass-edge); }
-/* Tên nhóm nằm hẳn trong thẻ thay vì đè lên mép viền */
+/* Group name sits fully inside the card instead of overlapping the border */
 fieldset.card > legend { float: left; width: 100%; padding: 0; margin-bottom: 2px; font-size: 1.02rem; }
 fieldset.card > legend + * { clear: both; }
 .card, .row, .btn { transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out); }
 
-/* Mốc kế tiếp: vạch màu bên trái, số lớn hơn */
+/* Next milestone: colored bar on the left, bigger number */
 .card.next { position: relative; overflow: hidden; border: 1px solid var(--glass-edge); }
 .card.next::before {
   content: ''; position: absolute; left: 0; top: 18px; bottom: 18px; width: 4px; border-radius: 0 4px 4px 0;
@@ -509,10 +509,10 @@ fieldset.card > legend + * { clear: both; }
 .progress-fill { box-shadow: 0 0 12px color-mix(in srgb, var(--color-primary) 45%, transparent); }
 .progress-meta { font-weight: 600; }
 
-/* Ngày đặc biệt */
+/* Special day */
 .special-icon { border-radius: 18px; background: linear-gradient(140deg, var(--primary-wash), color-mix(in srgb, #ffd6a5 40%, #ffffff)); }
 
-/* Thẻ số ngày: chuyển sắc nhiều lớp, viền sáng phía trên */
+/* Day-count card: multi-layer gradient, light top border */
 .counter {
   border-radius: 32px;
   box-shadow:
@@ -520,7 +520,7 @@ fieldset.card > legend + * { clear: both; }
     inset 0 0 0 1px rgba(255, 255, 255, 0.08),
     0 24px 48px -12px color-mix(in srgb, var(--color-primary) 50%, transparent);
 }
-/* Vệt sáng góc trên và bóng góc dưới phủ lên họa tiết tim sẵn có */
+/* Corner glare and bottom shadow over the existing heart pattern */
 .counter::before {
   content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
   background:
@@ -533,7 +533,7 @@ fieldset.card > legend + * { clear: both; }
 .counter .ymd { border: 1px solid rgba(255, 255, 255, 0.28); }
 .counter .clock { background: rgba(0, 0, 0, 0.18); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 18px; }
 
-/* Ảnh đại diện: viền vòng màu chuyển sắc */
+/* Avatar: gradient ring border */
 .avatar {
   border: 4px solid #fff;
   box-shadow: 0 0 0 3px transparent, 0 12px 28px color-mix(in srgb, var(--color-primary) 28%, transparent);
@@ -549,16 +549,16 @@ fieldset.card > legend + * { clear: both; }
 }
 .person span { letter-spacing: -0.01em; }
 
-/* Nút: chuyển sắc nhẹ */
+/* Button: subtle gradient */
 .btn { background: linear-gradient(135deg, var(--color-primary), var(--primary-mid)); border-color: transparent; }
 .btn.ghost { background: var(--glass-strong); border-color: var(--soft-border); }
 
-/* Ô nhập: viền sáng khi chọn */
+/* Input: glowing border when focused */
 input[type='text'], input[type='date'] { background: var(--glass-strong); border-color: color-mix(in srgb, var(--color-primary) 18%, #ffffff); transition: border-color 0.15s, box-shadow 0.15s; }
 input[type='text']:focus, input[type='date']:focus { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-primary) 18%, transparent); }
 .choice { background: var(--glass); }
 
-/* Thanh điều hướng nổi (điện thoại) */
+/* Floating navigation bar (phone) */
 .app { padding-bottom: calc(100px + var(--sab)); }
 .tabs {
   bottom: calc(12px + var(--sab)); width: calc(100% - 24px); max-width: 480px; padding: 6px; gap: 4px;
@@ -570,7 +570,7 @@ input[type='text']:focus, input[type='date']:focus { outline: none; border-color
 .tab.active { background: var(--primary-wash); }
 .tab.active .tab-icon { background: transparent; padding: 0; }
 
-/* Thẻ chúc mừng và hộp thoại */
+/* Congratulation card and dialog */
 .celebrate { border-radius: 24px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), var(--shadow-lift); }
 .dialog { border-radius: 26px; box-shadow: 0 30px 60px rgba(0, 0, 0, 0.25); }
 .toast { border-radius: 999px; padding: 10px 20px; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2); }
@@ -585,8 +585,8 @@ input[type='text']:focus, input[type='date']:focus { outline: none; border-color
   .card:hover, .row:hover, .btn:hover { transform: none; }
 }
 
-/* ---------------------------------------------------------------- Bản web trên màn hình rộng (máy tính, máy tính bảng ngang)
-   Điện thoại giữ nguyên. Từ 900px: khung rộng hơn, thanh điều hướng nổi ở trên, trang chính chia hai cột. */
+/* ---------------------------------------------------------------- Web version on wide screens (desktop, landscape tablet)
+   Phones are unchanged. From 900px: wider frame, floating navigation bar on top, main page in two columns. */
 @media (min-width: 900px) {
   .app { max-width: 1080px; padding: calc(var(--sat) + 84px) 32px 40px; }
   .screen { padding: 12px 0 32px; gap: 20px; }
@@ -601,7 +601,7 @@ input[type='text']:focus, input[type='date']:focus { outline: none; border-color
   .tab.active { background: var(--primary-wash, var(--soft)); }
   .tab.active .tab-icon { background: transparent; padding: 0; }
 
-  /* Trang chính: số ngày bên trái, đôi mình và các thẻ bên phải */
+  /* Main page: day count on the left, the couple and cards on the right */
   .screen.home { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-auto-flow: row dense; align-items: start; column-gap: 24px; }
   .screen.home > * { grid-column: 1 / -1; }
   .screen.home > .counter { grid-column: 1; grid-row: span 3; padding: 40px 28px; }
@@ -611,20 +611,20 @@ input[type='text']:focus, input[type='date']:focus { outline: none; border-color
   .screen.home .clock { font-size: 2.4rem; }
   .avatar { width: 112px; height: 112px; }
 
-  /* Danh sách mốc: hai cột */
+  /* Milestone list: two columns */
   .screen.list .rows { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rows.timeline::before { display: none; }
 
-  /* Cài đặt và thiết lập: cột đọc vừa mắt */
+  /* Settings and setup: comfortable reading column */
   .screen.settings, .screen.setup { max-width: 680px; margin: 0 auto; width: 100%; }
 
   .btn, .tab, .swatch, .choice { cursor: pointer; }
   .toast { bottom: 32px; }
 }
 
-/* ---------------------------------------------------------------- Chuyển màn hình lung linh (transition.js)
-   Màn cũ nhòe mờ trượt đi, màn mới sáng lên trượt vào theo hướng tab; ô sáng của tab trượt nảy sang tab mới;
-   sao lấp lánh và một vệt sáng lướt chéo qua. Nền trang và thanh điều hướng đứng yên. */
+/* ---------------------------------------------------------------- Sparkling screen transitions (transition.js)
+   The old screen blurs and slides away, the new one lights up and slides in along the tab direction; the tab's highlight slides over with a bounce;
+   twinkling stars and a light sweep crossing diagonally. The page background and navigation bar stay still. */
 html { --vt-x: 0; }
 html[data-nav='forward'] { --vt-x: 1; }
 html[data-nav='back'] { --vt-x: -1; }
@@ -646,7 +646,7 @@ html[data-nav='back'] { --vt-x: -1; }
   to { opacity: 1; transform: none; filter: none; }
 }
 
-/* Ô sáng của tab đang chọn: trượt kèm nảy nhẹ; nhân màu để chữ bên dưới vẫn đọc được khi đang trượt */
+/* Highlight of the selected tab: slides with a slight bounce; color-multiplied so the text beneath stays readable while sliding */
 .tab { position: relative; isolation: isolate; }
 .tab.active { background: transparent; }
 .tab-pill {
@@ -660,7 +660,7 @@ html[data-nav='back'] { --vt-x: -1; }
 ::view-transition-old(tabs) { animation: none; opacity: 0; }
 ::view-transition-new(tabs) { animation: none; }
 
-/* Lớp lấp lánh: hiện ngay, không chờ ảnh chụp */
+/* Sparkle layer: appears at once, doesn't wait for the snapshot */
 ::view-transition-group(sparkles), ::view-transition-new(sparkles) { animation: none; }
 ::view-transition-old(sparkles) { display: none; }
 .sparkles { position: fixed; inset: 0; z-index: 40; pointer-events: none; overflow: hidden; contain: strict; }
@@ -675,7 +675,7 @@ html[data-nav='back'] { --vt-x: -1; }
   clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
 }
 .spark::after {
-  /* Quầng sáng vẽ sẵn bằng dải màu: rẻ hơn nhiều so với filter: drop-shadow (đo: bớt ~65% khung khựng) */
+  /* Glow pre-drawn with gradients: much cheaper than filter: drop-shadow (measured: ~65% fewer stuttering frames) */
   content: ''; position: absolute; inset: -70%; z-index: -1; border-radius: 50%;
   background: radial-gradient(circle, color-mix(in srgb, var(--color-primary) 55%, transparent) 0%, color-mix(in srgb, #ffd27a 30%, transparent) 35%, transparent 68%);
 }
@@ -698,8 +698,8 @@ html[data-nav='back'] { --vt-x: -1; }
   .sparkles { display: none; }
 }
 
-/* ---------------------------------------------------------------- Hiệu ứng bổ sung (effects.js). Chỉ transform/opacity để máy dựng trên GPU. */
-/* Gợn sóng ở chỗ chạm */
+/* ---------------------------------------------------------------- Extra effects (effects.js). Only transform/opacity so the GPU composites. */
+/* Ripple at the touch point */
 .btn, .row, .choice, .fire-btn { position: relative; overflow: hidden; }
 .tab { overflow: hidden; }
 .ripple {
@@ -711,7 +711,7 @@ html[data-nav='back'] { --vt-x: -1; }
 .btn .ripple { background: radial-gradient(circle, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.18) 45%, transparent 70%); }
 @keyframes ripple { 60% { opacity: 0.9; } to { transform: scale(1); opacity: 0; } }
 
-/* Trồi lên khi cuộn tới */
+/* Rise into view on scroll */
 .reveal {
   opacity: 0; transform: translateY(24px) scale(0.98);
   transition: opacity 0.38s ease-out, transform 0.48s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -719,7 +719,7 @@ html[data-nav='back'] { --vt-x: -1; }
 }
 .reveal.in { opacity: 1; transform: none; }
 
-/* Vệt sáng thỉnh thoảng lướt qua thẻ số ngày (mỗi 7 giây, chỉ transform) */
+/* Occasional light sweep across the day-count card (every 7 seconds, transform only) */
 .counter::after {
   content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 38%; pointer-events: none;
   background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.22) 45%, rgba(255, 255, 255, 0.32) 50%, transparent);
@@ -728,7 +728,7 @@ html[data-nav='back'] { --vt-x: -1; }
 }
 @keyframes glint { 0% { transform: translateX(-130%) skewX(-16deg); } 16%, 100% { transform: translateX(330%) skewX(-16deg); } }
 
-/* Máy yếu: chuyển màn không làm nhòe, bỏ vệt sáng lướt và bớt tim bay */
+/* Weak devices: screen changes don't blur, drop the light sweep and fewer floating hearts */
 @keyframes vt-out-lite { to { opacity: 0; transform: translateX(calc(var(--vt-x) * -40px)) scale(0.97); } }
 @keyframes vt-in-lite { from { opacity: 0; transform: translateX(calc(var(--vt-x) * 48px)); } }
 html.lite::view-transition-old(screen) { animation-name: vt-out-lite; }

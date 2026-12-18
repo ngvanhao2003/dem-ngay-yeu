@@ -1,13 +1,13 @@
-// Chuyển màn hình có hiệu ứng: màn cũ mờ nhòe trượt đi, màn mới trượt vào, kèm lấp lánh và vệt sáng lướt qua.
-// Dùng View Transitions API khi có (Chrome/Android WebView 111+). Không có thì đổi màn ngay, chỉ thêm lấp lánh.
-// Máy bật "giảm chuyển động" thì đổi màn ngay, không hiệu ứng gì. Máy yếu: ít sao hơn, bỏ làm nhòe.
+// Animated screen changes: the old screen blurs and slides away, the new one slides in, with sparkles and a light sweep.
+// Uses the View Transitions API when available (Chrome/Android WebView 111+); otherwise the screen switches at once, with sparkles only.
+// With reduced motion the screen switches immediately with no effects. Weak devices: fewer sparkles, no blur.
 
 import { lowPower, reducedMotion } from './effects.js';
 
 const SPARKLE_MS = 1100;
 let sparkleTimer = 0;
 
-/** Lớp lấp lánh phủ toàn màn hình, tự gỡ sau ~1,1 giây. */
+/** Full-screen sparkle layer, removed by itself after ~1.1 seconds. */
 export function sparkle(doc = document, count = lowPower() ? 12 : 24) {
   doc.querySelector('.sparkles')?.remove();
   clearTimeout(sparkleTimer);
@@ -32,7 +32,7 @@ export function sparkle(doc = document, count = lowPower() ? 12 : 24) {
 }
 
 /**
- * Đổi màn hình. `update` vẽ màn mới (đồng bộ). `dir`: 1 đi tới (trượt sang trái), -1 lùi lại, 0 hiện lên tại chỗ.
+ * Change screen. `update` renders the new screen (synchronously). `dir`: 1 forward (slides left), -1 back, 0 fade in place.
  */
 export function navigate(update, dir = 0) {
   if (reducedMotion()) {
@@ -61,8 +61,8 @@ export function navigate(update, dir = 0) {
   }
 }
 
-// Trong lúc chuyển, Chrome cho mọi cú chạm rơi vào <html> nên bấm tab khác sẽ mất.
-// Bắt cú chạm đó: bỏ qua phần hiệu ứng còn lại rồi bấm lại đúng nút ở vị trí ấy.
+// During a transition Chrome sends every tap to <html>, so tapping another tab would be lost.
+// Catch that tap: skip the rest of the effect, then click the right control at that position.
 let active = null;
 let listening = false;
 function onClickDuringTransition(e) {

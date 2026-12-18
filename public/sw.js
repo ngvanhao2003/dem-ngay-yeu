@@ -1,22 +1,22 @@
-/* Service worker: lưu sẵn mọi file của bản build, chạy offline hoàn toàn.
-   Hai dấu hiệu bên dưới được scripts/pwa-plugin.js thay lúc build (không sửa tay trong dist). */
+/* Service worker: precaches every file of the build so the app runs fully offline.
+   The two markers below are replaced by scripts/pwa-plugin.js at build time (don't edit dist by hand). */
 const CACHE_VERSION = '__CACHE_VERSION__';
 const PRECACHE_URLS = __PRECACHE_URLS__;
 const CACHE_PREFIX = 'dem-ngay-yeu-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
-// Đường dẫn tính theo scope của SW nên chạy được ở thư mục con (GitHub Pages) và trong Capacitor.
+// Paths are resolved against the SW scope, so it works in a sub-folder (GitHub Pages) and inside Capacitor.
 const scopeUrl = (p) => new URL(p, self.registration.scope).href;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
-      // cache: 'reload' để không lấy nhầm bản cũ từ HTTP cache của trình duyệt.
+      // cache: 'reload' so a stale copy from the browser's HTTP cache is never picked up.
       await cache.addAll(
         ['./', ...PRECACHE_URLS].map((p) => new Request(scopeUrl(p), { cache: 'reload' })),
       );
-      // Bản mới kích hoạt ngay, người dùng không phải đóng/mở app thêm lần nữa.
+      // The new version activates immediately; the user doesn't have to close/reopen the app.
       await self.skipWaiting();
     })(),
   );
@@ -25,7 +25,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      // Chỉ xóa cache Cache Storage của app này từ phiên bản cũ; không đụng localStorage/IndexedDB.
+      // Only delete this app's old Cache Storage entries; never touch localStorage/IndexedDB.
       const names = await caches.keys();
       await Promise.all(
         names
@@ -46,7 +46,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE_NAME);
-      // Cache-first. Điều hướng: bỏ query/hash; không thấy thì trả trang gốc (app một trang).
+      // Cache-first. Navigation: ignore query/hash; if nothing matches, return the root page (single-page app).
       const hit = await cache.match(req, { ignoreSearch: true });
       if (hit) return hit;
       if (req.mode === 'navigate') {

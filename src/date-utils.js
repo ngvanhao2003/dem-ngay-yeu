@@ -1,61 +1,97 @@
 /**
- * Lõi tính ngày cho app Đếm ngày yêu.
+ * Date-calculation core for the Love Days app.
  *
- * Nguyên tắc:
- * - Mọi phép tính dựa trên NGÀY LỊCH GIỜ ĐỊA PHƯƠNG của máy (năm/tháng/ngày lấy bằng
- *   getFullYear/getMonth/getDate). Không dùng UTC ở bất kỳ đâu: không new Date('YYYY-MM-DD'),
- *   không Date.parse, không Date.UTC, không getUTC*, không toISOString.
- *   (Nếu tính theo UTC, ở UTC+7 trong khoảng 0h–7h sáng sẽ lệch 1 ngày.)
- * - Số ngày giữa hai ngày lịch được tính bằng "số thứ tự ngày" theo lịch Gregory
- *   (thuật toán days_from_civil), không chia mili-giây nên không phụ thuộc giờ mùa hè.
- * - Mọi hàm là hàm thuần: thời điểm hiện tại ('now') luôn được truyền vào qua tham số.
+ * Principles:
+ * - Every calculation uses the device's LOCAL CALENDAR DATE (year/month/day via
+ *   getFullYear/getMonth/getDate). UTC is never used: no new Date('YYYY-MM-DD'),
+ *   no Date.parse, no Date.UTC, no getUTC*, no toISOString.
+ *   (With UTC, at UTC+7 between 00:00 and 07:00 the result would be off by one day.)
+ * - The number of days between two calendar dates is computed from a Gregorian "day number"
+ *   (the days_from_civil algorithm), not by dividing milliseconds, so DST does not matter.
+ * - Every function is pure: the current time ('now') is always passed in as a parameter.
  *
- * Tham số kiểu "ngày" (DateInput) nhận một trong:
- *   - chuỗi 'YYYY-MM-DD' (hiểu là ngày lịch địa phương),
- *   - đối tượng Date (lấy năm/tháng/ngày theo giờ địa phương, bỏ qua giờ phút),
- *   - đối tượng { y, m, d } với m từ 1 đến 12.
+ * A "date" parameter (DateInput) accepts one of:
+ *   - a 'YYYY-MM-DD' string (a local calendar date),
+ *   - a Date object (year/month/day in local time; time of day ignored),
+ *   - an { y, m, d } object with m from 1 to 12.
  */
 
+import { translator } from './i18n.js';
+
 // ---------------------------------------------------------------------------
-// Hằng số cấu hình. CHƯA CHỐT: mỗi giá trị chỉ được đặt ở đúng một chỗ dưới đây.
+// Configuration constants. NOT FINAL: each value is set in exactly one place below.
 // ---------------------------------------------------------------------------
 
-/** Hai cách đếm: 'day0' = ngày bắt đầu là ngày 0; 'day1' = ngày bắt đầu là ngày 1. */
+/** Two ways of counting: 'day0' = the start date is day 0; 'day1' = the start date is day 1. */
 export const COUNT_MODES = Object.freeze({ DAY0: 'day0', DAY1: 'day1' });
 
 /**
- * Cách đếm mặc định.
- * CHƯA CHỐT: chưa quyết định mặc định là 'ngày 1' hay 'ngày 0'. Giá trị tạm: 'day1'.
- * Muốn đổi chỉ sửa đúng dòng này.
+ * Default count mode.
+ * NOT FINAL: undecided whether the default is 'day 1' or 'day 0'. Provisional value: 'day1'.
+ * To change it, edit only this line.
  */
 export const DEFAULT_COUNT_MODE = COUNT_MODES.DAY1;
 
-/** Các quy ước cho kỷ niệm năm của ngày 29/2 khi năm đó không nhuận. */
+/** Conventions for the yearly anniversary of Feb 29 in a non-leap year. */
 export const LEAP_DAY_RULES = Object.freeze({ FEB28: 'feb28', MAR1: 'mar1' });
 
 /**
- * Quy ước kỷ niệm năm của ngày 29/2 rơi vào năm không nhuận
- * (áp dụng cho kỷ niệm tròn năm, quy đổi năm–tháng–ngày và sinh nhật 29/2).
- * CHƯA CHỐT: tài liệu gợi ý 28/2. Giá trị tạm: 'feb28'. Muốn đổi chỉ sửa đúng dòng này.
+ * Convention for the yearly anniversary of Feb 29 in a non-leap year
+ * (applies to full-year anniversaries, year–month–day conversion and Feb 29 birthdays).
+ * NOT FINAL: the spec suggests Feb 28. Provisional value: 'feb28'. To change it, edit only this line.
  */
 export const LEAP_DAY_RULE = LEAP_DAY_RULES.FEB28;
 
-/** Các mốc theo số ngày. */
+/** Milestones counted in days. */
 export const DAY_MILESTONES = Object.freeze([100, 200, 365, 500, 1000]);
 
-/** Ngày đặc biệt cố định trong năm (dương lịch). */
+const t = translator({
+  en: {
+    days: ({ n }) => `${n} ${n === 1 ? 'day' : 'days'}`,
+    years: ({ n }) => `${n} ${n === 1 ? 'year' : 'years'}`,
+    valentine: "Valentine's Day",
+    'intl-womens-day': "International Women's Day",
+    'vn-womens-day': "Vietnamese Women's Day",
+    christmas: 'Christmas',
+    birthday: 'Birthday',
+    birthdayOf: ({ name }) => `${name}'s birthday`,
+  },
+  vi: {
+    days: ({ n }) => `${n} ngày`,
+    years: ({ n }) => `${n} năm`,
+    valentine: 'Lễ Tình nhân',
+    'intl-womens-day': 'Quốc tế Phụ nữ',
+    'vn-womens-day': 'Phụ nữ Việt Nam',
+    christmas: 'Giáng sinh',
+    birthday: 'Sinh nhật',
+    birthdayOf: ({ name }) => `Sinh nhật ${name}`,
+  },
+});
+
+// `name` is a getter so it is translated each time it is read.
+const specialDay = (id, month, day) =>
+  Object.freeze({
+    id,
+    get name() {
+      return t(id);
+    },
+    month,
+    day,
+  });
+
+/** Fixed special days of the year (Gregorian calendar). `name` is translated when read. */
 export const FIXED_SPECIAL_DAYS = Object.freeze([
-  Object.freeze({ id: 'valentine', name: 'Lễ Tình nhân', month: 2, day: 14 }),
-  Object.freeze({ id: 'intl-womens-day', name: 'Quốc tế Phụ nữ', month: 3, day: 8 }),
-  Object.freeze({ id: 'vn-womens-day', name: 'Phụ nữ Việt Nam', month: 10, day: 20 }),
-  Object.freeze({ id: 'christmas', name: 'Giáng sinh', month: 12, day: 25 }),
+  specialDay('valentine', 2, 14),
+  specialDay('intl-womens-day', 3, 8),
+  specialDay('vn-womens-day', 10, 20),
+  specialDay('christmas', 12, 25),
 ]);
 
-/** Số năm kỷ niệm tối thiểu được liệt kê. */
+/** Minimum number of yearly anniversaries listed. */
 const MIN_YEAR_ANNIVERSARIES = 10;
 
 // ---------------------------------------------------------------------------
-// Lịch Gregory: các hàm nội bộ làm việc trên { y, m, d } (m = 1..12)
+// Gregorian calendar: internal helpers working on { y, m, d } (m = 1..12)
 // ---------------------------------------------------------------------------
 
 export function isLeapYear(y) {
@@ -67,18 +103,18 @@ export function daysInMonth(y, m) {
   return [4, 6, 9, 11].includes(m) ? 30 : 31;
 }
 
-/** Số thứ tự ngày tính từ 1970-01-01 theo lịch Gregory (không liên quan múi giờ). */
+/** Day number counted from 1970-01-01 in the Gregorian calendar (no time zone involved). */
 function dayNumber({ y, m, d }) {
   const yy = m <= 2 ? y - 1 : y;
   const era = Math.floor(yy / 400);
   const yoe = yy - era * 400;
-  const mp = (m + 9) % 12; // tháng 3 = 0
+  const mp = (m + 9) % 12; // March = 0
   const doy = Math.floor((153 * mp + 2) / 5) + d - 1;
   const doe = yoe * 365 + Math.floor(yoe / 4) - Math.floor(yoe / 100) + doy;
   return era * 146097 + doe - 719468;
 }
 
-/** Ngược lại của dayNumber. */
+/** Inverse of dayNumber. */
 function fromDayNumber(n) {
   const z = n + 719468;
   const era = Math.floor(z / 146097);
@@ -108,36 +144,36 @@ function isValidCivil(y, m, d) {
 
 const DATE_KEY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-/** Chuyển DateInput thành { y, m, d } theo lịch địa phương. Ném lỗi nếu không hợp lệ. */
+/** Convert a DateInput to { y, m, d } in the local calendar. Throws if invalid. */
 function toCivil(input) {
   if (typeof input === 'string') {
     const match = DATE_KEY_RE.exec(input.trim());
-    if (!match) throw new RangeError(`Ngày không đúng dạng YYYY-MM-DD: "${input}"`);
+    if (!match) throw new RangeError(`Date is not in YYYY-MM-DD format: "${input}"`);
     const [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])];
-    if (!isValidCivil(y, m, d)) throw new RangeError(`Ngày không tồn tại: "${input}"`);
+    if (!isValidCivil(y, m, d)) throw new RangeError(`Date does not exist: "${input}"`);
     return { y, m, d };
   }
   if (input instanceof Date) {
-    if (Number.isNaN(input.getTime())) throw new RangeError('Date không hợp lệ');
+    if (Number.isNaN(input.getTime())) throw new RangeError('Invalid Date');
     return { y: input.getFullYear(), m: input.getMonth() + 1, d: input.getDate() };
   }
   if (input && typeof input === 'object' && isValidCivil(input.y, input.m, input.d)) {
     return { y: input.y, m: input.m, d: input.d };
   }
-  throw new TypeError('Cần chuỗi YYYY-MM-DD, Date hoặc { y, m, d }');
+  throw new TypeError('Expected a YYYY-MM-DD string, a Date or { y, m, d }');
 }
 
 function requireNow(now) {
   if (!(now instanceof Date) || Number.isNaN(now.getTime())) {
-    throw new TypeError("Tham số 'now' phải là một Date hợp lệ");
+    throw new TypeError("The 'now' parameter must be a valid Date");
   }
   return now;
 }
 
-/** Tạo Date lúc 0h giờ địa phương của ngày { y, m, d }. */
+/** Create a Date at 00:00 local time for the day { y, m, d }. */
 function civilToLocalDate({ y, m, d }) {
   const date = new Date(2000, 0, 1, 0, 0, 0, 0);
-  date.setFullYear(y, m - 1, d); // setFullYear để năm 0–99 không bị hiểu thành 19xx
+  date.setFullYear(y, m - 1, d); // setFullYear so that years 0–99 are not read as 19xx
   return date;
 }
 
@@ -153,7 +189,7 @@ function addDaysCivil(civil, days) {
   return fromDayNumber(dayNumber(civil) + days);
 }
 
-/** Ngày kỷ niệm năm của (tháng, ngày) trong năm y, áp dụng quy ước 29/2. */
+/** The anniversary of (month, day) in year y, applying the Feb 29 convention. */
 function resolveAnnual(y, month, day, leapRule) {
   if (month === 2 && day === 29 && !isLeapYear(y)) {
     return leapRule === LEAP_DAY_RULES.MAR1 ? { y, m: 3, d: 1 } : { y, m: 2, d: 28 };
@@ -162,8 +198,8 @@ function resolveAnnual(y, month, day, leapRule) {
 }
 
 /**
- * Cộng tháng vào một ngày. Nếu tháng đích không có ngày đó thì lấy ngày cuối tháng
- * (31/1 + 1 tháng = 28/2 hoặc 29/2). Riêng 29/2 sang tháng 2 năm không nhuận thì theo LEAP_DAY_RULE.
+ * Add months to a date. If the target month lacks that day, use the last day of the month
+ * (Jan 31 + 1 month = Feb 28 or 29). Feb 29 landing in February of a non-leap year follows LEAP_DAY_RULE.
  */
 function addMonthsCivil(start, months, leapRule) {
   const total = start.y * 12 + (start.m - 1) + months;
@@ -177,31 +213,31 @@ function addMonthsCivil(start, months, leapRule) {
 function modeOffset(mode) {
   if (mode === COUNT_MODES.DAY1) return 1;
   if (mode === COUNT_MODES.DAY0) return 0;
-  throw new RangeError(`Chế độ đếm không hợp lệ: "${mode}"`);
+  throw new RangeError(`Invalid count mode: "${mode}"`);
 }
 
 function checkLeapRule(rule) {
   if (rule !== LEAP_DAY_RULES.FEB28 && rule !== LEAP_DAY_RULES.MAR1) {
-    throw new RangeError(`Quy ước 29/2 không hợp lệ: "${rule}"`);
+    throw new RangeError(`Invalid Feb 29 rule: "${rule}"`);
   }
   return rule;
 }
 
 // ---------------------------------------------------------------------------
-// API công khai
+// Public API
 // ---------------------------------------------------------------------------
 
 /**
- * Đọc chuỗi 'YYYY-MM-DD' thành Date lúc 0h giờ địa phương.
- * (new Date('YYYY-MM-DD') bị hiểu là 0h UTC = 7h sáng ở Việt Nam, nên không dùng.)
- * Ném RangeError nếu sai dạng hoặc ngày không tồn tại (ví dụ 2025-02-29).
+ * Parse a 'YYYY-MM-DD' string into a Date at 00:00 local time.
+ * (new Date('YYYY-MM-DD') is read as 00:00 UTC = 07:00 in Vietnam, so it is not used.)
+ * Throws RangeError if the format is wrong or the date does not exist (e.g. 2025-02-29).
  */
 export function parseLocalDate(text) {
-  if (typeof text !== 'string') throw new TypeError('Cần chuỗi YYYY-MM-DD');
+  if (typeof text !== 'string') throw new TypeError('Expected a YYYY-MM-DD string');
   return civilToLocalDate(toCivil(text));
 }
 
-/** true nếu chuỗi là ngày 'YYYY-MM-DD' có thật. */
+/** True if the string is a real 'YYYY-MM-DD' date. */
 export function isValidDateKey(text) {
   try {
     parseLocalDate(text);
@@ -211,32 +247,32 @@ export function isValidDateKey(text) {
   }
 }
 
-/** Định dạng một ngày (theo lịch địa phương) thành 'YYYY-MM-DD'. */
+/** Format a date (local calendar) as 'YYYY-MM-DD'. */
 export function toDateKey(input) {
   return civilKey(toCivil(input));
 }
 
-/** Date lúc 0h giờ địa phương của cùng ngày lịch. */
+/** Date at 00:00 local time of the same calendar day. */
 export function startOfLocalDay(input) {
   return civilToLocalDate(toCivil(input));
 }
 
-/** Số ngày lịch từ `from` đến `to` (âm nếu `to` trước `from`). */
+/** Calendar days from `from` to `to` (negative if `to` is before `from`). */
 export function daysBetween(from, to) {
   return dayNumber(toCivil(to)) - dayNumber(toCivil(from));
 }
 
-/** Cộng n ngày lịch, trả về Date lúc 0h giờ địa phương. */
+/** Add n calendar days; returns a Date at 00:00 local time. */
 export function addDays(input, n) {
   return civilToLocalDate(addDaysCivil(toCivil(input), n));
 }
 
 /**
- * Số ngày yêu hiển thị trên bộ đếm.
- * - 'day0': hôm nay trùng ngày bắt đầu -> 0.
- * - 'day1': hôm nay trùng ngày bắt đầu -> 1.
- * Nếu ngày bắt đầu còn ở tương lai, trả về số âm: -(số ngày còn lại tới ngày bắt đầu),
- * không cộng thêm theo chế độ.
+ * The number of love days shown on the counter.
+ * - 'day0': today equals the start date -> 0.
+ * - 'day1': today equals the start date -> 1.
+ * If the start date is in the future, returns a negative number: -(days left until the start date),
+ * with no mode offset added.
  */
 export function countLoveDays(start, now, mode = DEFAULT_COUNT_MODE) {
   const offset = modeOffset(mode);
@@ -245,10 +281,10 @@ export function countLoveDays(start, now, mode = DEFAULT_COUNT_MODE) {
 }
 
 /**
- * Quy đổi khoảng thời gian từ ngày bắt đầu tới hôm nay ra năm–tháng–ngày lịch.
- * Không phụ thuộc chế độ đếm: tròn 1 năm đúng vào ngày kỷ niệm năm.
- * Tháng thiếu ngày thì lấy ngày cuối tháng (bắt đầu 31/1 -> tròn 1 tháng vào 28/2 hoặc 29/2).
- * Trả về null nếu ngày bắt đầu còn ở tương lai.
+ * Convert the span from the start date to today into calendar years–months–days.
+ * Independent of the count mode: one full year is reached exactly on the anniversary date.
+ * A month lacking the day uses its last day (start Jan 31 -> one month on Feb 28 or 29).
+ * Returns null if the start date is in the future.
  */
 export function yearsMonthsDays(start, now, leapRule = LEAP_DAY_RULE) {
   checkLeapRule(leapRule);
@@ -263,9 +299,9 @@ export function yearsMonthsDays(start, now, leapRule = LEAP_DAY_RULE) {
 }
 
 /**
- * Dữ liệu cho đồng hồ chạy liên tục: số ngày lịch đã qua (kiểu 'day0', có thể âm nếu chưa tới
- * ngày bắt đầu) và giờ:phút:giây đã trôi qua trong ngày hôm nay theo giờ địa phương.
- * totalSeconds = days*86400 + giây trong ngày (tính theo lịch nên không lệch vì giờ mùa hè).
+ * Data for the running clock: calendar days elapsed ('day0' style, negative before the start date)
+ * and the hours:minutes:seconds elapsed in today's local time.
+ * totalSeconds = days*86400 + seconds of the day (calendar-based, so DST does not skew it).
  */
 export function elapsedClock(start, now) {
   requireNow(now);
@@ -282,29 +318,29 @@ export function elapsedClock(start, now) {
   };
 }
 
-/** 'HH:MM:SS' từ kết quả elapsedClock (hoặc bất kỳ { hours, minutes, seconds }). */
+/** 'HH:MM:SS' from an elapsedClock result (or any { hours, minutes, seconds }). */
 export function formatClock({ hours, minutes, seconds }) {
   return `${pad2(hours)}:${pad2(minutes)}:${pad2(seconds)}`;
 }
 
-/** Ngày mà bộ đếm hiển thị đúng N theo chế độ đang chọn (Date 0h địa phương). */
+/** The day on which the counter shows exactly N in the selected mode (Date at 00:00 local). */
 export function dateForDayCount(start, n, mode = DEFAULT_COUNT_MODE) {
   return civilToLocalDate(addDaysCivil(toCivil(start), n - modeOffset(mode)));
 }
 
-/** Ngày kỷ niệm tròn k năm (Date 0h địa phương), áp dụng quy ước 29/2. */
+/** The k-year anniversary date (Date at 00:00 local), applying the Feb 29 convention. */
 export function yearAnniversaryDate(start, k, leapRule = LEAP_DAY_RULE) {
   checkLeapRule(leapRule);
   return civilToLocalDate(addMonthsCivil(toCivil(start), 12 * k, leapRule));
 }
 
 /**
- * Danh sách mốc kỷ niệm, sắp theo ngày (cùng ngày thì mốc số ngày đứng trước mốc năm).
- * - Mốc số ngày N: ngày mà bộ đếm hiển thị N theo `mode`.
- * - Mốc năm k: ngày kỷ niệm tròn k năm (theo lịch, không phụ thuộc chế độ đếm).
- * Liệt kê ít nhất 10 năm và luôn có ít nhất một mốc năm sau hôm nay.
- * Mỗi mốc: { kind: 'days'|'year', value, label, date, dateKey, dayCount, daysLeft, passed }
- *   dayCount = số bộ đếm hiển thị vào ngày đó; daysLeft = số ngày từ hôm nay tới mốc (0 = hôm nay).
+ * List of milestones sorted by date (on the same day, day milestones come before year milestones).
+ * - Day milestone N: the day on which the counter shows N in `mode`.
+ * - Year milestone k: the k-year anniversary (calendar-based, independent of the count mode).
+ * Lists at least 10 years and always at least one year milestone after today.
+ * Each: { kind: 'days'|'year', value, label, date, dateKey, dayCount, daysLeft, passed }
+ *   label is translated when listed; dayCount = counter value on that day; daysLeft = days from today (0 = today).
  */
 export function listMilestones(start, now, mode = DEFAULT_COUNT_MODE, leapRule = LEAP_DAY_RULE) {
   const offset = modeOffset(mode);
@@ -328,13 +364,13 @@ export function listMilestones(start, now, mode = DEFAULT_COUNT_MODE, leapRule =
   };
 
   const items = DAY_MILESTONES.map((n) =>
-    make('days', n, `${n} ngày`, addDaysCivil(s, n - offset)),
+    make('days', n, t('days', { n }), addDaysCivil(s, n - offset)),
   );
 
   const elapsed = yearsMonthsDays(s, now, leapRule);
   const yearCount = Math.max(MIN_YEAR_ANNIVERSARIES, (elapsed ? elapsed.years : 0) + 1);
   for (let k = 1; k <= yearCount; k += 1) {
-    items.push(make('year', k, `${k} năm`, addMonthsCivil(s, 12 * k, leapRule)));
+    items.push(make('year', k, t('years', { n: k }), addMonthsCivil(s, 12 * k, leapRule)));
   }
 
   const kindOrder = { days: 0, year: 1 };
@@ -342,8 +378,8 @@ export function listMilestones(start, now, mode = DEFAULT_COUNT_MODE, leapRule =
 }
 
 /**
- * Mốc kế tiếp tính từ hôm nay (hôm nay đúng là mốc thì trả về mốc đó với daysLeft = 0).
- * Thêm trường `sameDay`: các mốc khác rơi cùng ngày (ví dụ 365 ngày và 1 năm).
+ * The next milestone from today (if today is a milestone, returns it with daysLeft = 0).
+ * Adds a `sameDay` field: other milestones falling on the same day (e.g. 365 days and 1 year).
  */
 export function nextMilestone(start, now, mode = DEFAULT_COUNT_MODE, leapRule = LEAP_DAY_RULE) {
   const upcoming = listMilestones(start, now, mode, leapRule).filter((m) => m.daysLeft >= 0);
@@ -355,14 +391,14 @@ export function nextMilestone(start, now, mode = DEFAULT_COUNT_MODE, leapRule = 
 }
 
 /**
- * Lần tới (kể cả hôm nay) của một ngày lặp lại hằng năm (tháng 1..12, ngày 1..31).
- * 29/2 ở năm không nhuận theo LEAP_DAY_RULE.
- * Trả về { date, dateKey, year, daysLeft }.
+ * The next occurrence (today included) of a yearly recurring day (month 1..12, day 1..31).
+ * Feb 29 in a non-leap year follows LEAP_DAY_RULE.
+ * Returns { date, dateKey, year, daysLeft }.
  */
 export function nextAnnualOccurrence(month, day, now, leapRule = LEAP_DAY_RULE) {
   checkLeapRule(leapRule);
   if (!isValidCivil(2000, month, day)) {
-    throw new RangeError(`Ngày trong năm không hợp lệ: ${day}/${month}`);
+    throw new RangeError(`Invalid day of year: ${month}/${day}`);
   }
   const t = toCivil(requireNow(now));
   const today = dayNumber(t);
@@ -375,13 +411,13 @@ export function nextAnnualOccurrence(month, day, now, leapRule = LEAP_DAY_RULE) 
   }
 }
 
-/** Đọc ngày sinh: 'YYYY-MM-DD' (có năm) hoặc 'MM-DD' (không có năm). */
+/** Parse a birthday: 'YYYY-MM-DD' (with year) or 'MM-DD' (without year). */
 function parseBirthday(text) {
   const short = /^(\d{2})-(\d{2})$/.exec(String(text).trim());
   if (short) {
     const month = Number(short[1]);
     const day = Number(short[2]);
-    if (!isValidCivil(2000, month, day)) throw new RangeError(`Ngày sinh không hợp lệ: "${text}"`);
+    if (!isValidCivil(2000, month, day)) throw new RangeError(`Invalid birthday: "${text}"`);
     return { year: null, month, day };
   }
   const c = toCivil(String(text));
@@ -389,16 +425,17 @@ function parseBirthday(text) {
 }
 
 /**
- * Các ngày đặc biệt sắp tới, sắp theo số ngày còn lại (0 = hôm nay).
- * options.birthdays: [{ id, name, date: 'YYYY-MM-DD' | 'MM-DD' }]; mục thiếu date bị bỏ qua.
- * Mỗi mục: { id, name, kind: 'fixed'|'birthday', month, day, date, dateKey, year, daysLeft, age }
- *   age = tuổi tròn vào lần sinh nhật tới (null nếu không biết năm sinh hoặc không phải sinh nhật).
+ * Upcoming special days sorted by days left (0 = today).
+ * options.birthdays: [{ id, name, date: 'YYYY-MM-DD' | 'MM-DD' }]; entries without a date are skipped.
+ * Each: { id, name, kind: 'fixed'|'birthday', month, day, date, dateKey, year, daysLeft, age, person? }
+ *   name is translated when listed; person = the birthday person's name as entered (birthdays only, if given);
+ *   age = the age turned on the next birthday (null if the birth year is unknown or it is not a birthday).
  */
 export function upcomingSpecialDays(now, { birthdays = [], leapRule = LEAP_DAY_RULE } = {}) {
   requireNow(now);
   const items = FIXED_SPECIAL_DAYS.map((sd) => ({
     id: sd.id,
-    name: sd.name,
+    name: t(sd.id),
     kind: 'fixed',
     month: sd.month,
     day: sd.day,
@@ -411,7 +448,8 @@ export function upcomingSpecialDays(now, { birthdays = [], leapRule = LEAP_DAY_R
     const occ = nextAnnualOccurrence(month, day, now, leapRule);
     items.push({
       id: b.id ?? `birthday-${index + 1}`,
-      name: b.name ? `Sinh nhật ${b.name}` : 'Sinh nhật',
+      name: b.name ? t('birthdayOf', { name: b.name }) : t('birthday'),
+      person: b.name || null,
       kind: 'birthday',
       month,
       day,
@@ -422,7 +460,7 @@ export function upcomingSpecialDays(now, { birthdays = [], leapRule = LEAP_DAY_R
   return items.sort((a, b) => a.daysLeft - b.daysLeft);
 }
 
-/** Ngày đặc biệt gần nhất (kể cả hôm nay). */
+/** The nearest special day (today included). */
 export function nextSpecialDay(now, options) {
   return upcomingSpecialDays(now, options)[0];
 }

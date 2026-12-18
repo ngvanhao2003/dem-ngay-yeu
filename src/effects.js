@@ -1,14 +1,14 @@
-// Hiệu ứng nhỏ, chỉ dùng transform và opacity (máy dựng trên GPU, không phải vẽ lại trang):
-//   - gợn sóng loang ra ở chỗ chạm trên nút, tab, dòng mốc, ô lựa chọn
-//   - thẻ và dòng nằm dưới màn hình trồi lên khi cuộn tới
-//   - máy yếu (≤4 nhân hoặc ≤3 GB RAM, hoặc bật tiết kiệm dữ liệu) chạy bản nhẹ: thêm lớp `lite` lên <html>
-// Máy bật "giảm chuyển động" thì không chạy gì.
+// Small effects using only transform and opacity (GPU-composited, no page repaints):
+//   - a ripple spreading from the touch point on buttons, tabs, milestone rows and choices
+//   - cards and rows below the fold rise into view as you scroll to them
+//   - weak devices (<=4 cores or <=3 GB RAM, or data saver on) get a light version: a `lite` class on <html>
+// Nothing runs when the user prefers reduced motion.
 
 export function reducedMotion() {
   return typeof window === 'undefined' || typeof window.matchMedia !== 'function' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-/** Máy yếu: ít nhân CPU, ít RAM hoặc người dùng bật tiết kiệm dữ liệu. */
+/** Weak device: few CPU cores, little RAM, or the user turned on data saver. */
 export function lowPower(nav = typeof navigator !== 'undefined' ? navigator : {}) {
   return (nav.hardwareConcurrency || 8) <= 4 || (nav.deviceMemory || 8) <= 3 || Boolean(nav.connection?.saveData);
 }
@@ -32,7 +32,7 @@ function ripple(e) {
 }
 
 let installed = false;
-/** Gắn một lần cho cả trang. */
+/** Install once for the whole page. */
 export function installEffects(doc = document) {
   if (installed || !doc?.documentElement) return;
   installed = true;
@@ -41,7 +41,7 @@ export function installEffects(doc = document) {
 }
 
 let observer = null;
-/** Thẻ/dòng nằm dưới mép màn hình: ẩn nhẹ, cuộn tới thì trồi lên (vài cái liền nhau thì lần lượt). */
+/** Cards/rows below the screen edge: slightly hidden, rise up when scrolled to (several in a row appear one after another). */
 export function reveal(root) {
   observer?.disconnect();
   observer = null;
@@ -53,7 +53,7 @@ export function reveal(root) {
   if (!items.length) return;
   observer = new IntersectionObserver(
     (entries) => {
-      // Xếp từ trên xuống để dòng trên luôn hiện trước, kể cả khi vuốt nhanh.
+      // Sort top to bottom so upper rows always appear first, even on a fast swipe.
       const shown = entries.filter((en) => en.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
       shown.forEach((en, n) => {
         const el = en.target;

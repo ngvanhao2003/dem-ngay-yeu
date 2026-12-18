@@ -1,6 +1,6 @@
-// Kiểm tra tự động: build → preview → tải lần đầu → ngắt mạng → tải lại vẫn mở được.
-// Chạy trên đường dẫn gốc và cả đường dẫn con (/sub/) để kiểm tra chạy được ở GitHub Pages.
-// Dùng Chrome cài sẵn trên máy (playwright-core, không tải trình duyệt). Chạy: npm run check:offline
+// Automated check: build → preview → first load → go offline → reload still opens.
+// Run on the root path and on a sub-path (/sub/) to check it works on GitHub Pages.
+// Uses the Chrome installed on the machine (playwright-core, no browser download). Run: npm run check:offline
 import { chromium } from 'playwright-core';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync, statSync } from 'node:fs';
@@ -32,18 +32,18 @@ try {
   await page.goto(url);
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.waitForFunction(() => navigator.serviceWorker.controller || true);
-  await page.evaluate(() => localStorage.setItem('probe', 'giu-lai'));
-  await page.reload(); // SW đã kiểm soát trang
-  ok(await page.evaluate(() => !!navigator.serviceWorker.controller), 'service worker kiểm soát trang sau lần tải đầu');
+  await page.evaluate(() => localStorage.setItem('probe', 'kept'));
+  await page.reload(); // the SW now controls the page
+  ok(await page.evaluate(() => !!navigator.serviceWorker.controller), 'service worker controls the page after the first load');
   const cached = await page.evaluate(async () => (await caches.keys()));
-  ok(cached.length === 1 && cached[0].startsWith('dem-ngay-yeu-'), `có đúng 1 cache: ${cached}`);
+  ok(cached.length === 1 && cached[0].startsWith('dem-ngay-yeu-'), `exactly 1 cache exists: ${cached}`);
 
   await ctx.setOffline(true);
   await page.reload();
-  ok((await page.innerHTML('#app')).trim().length > 0 && (await page.title()) === 'Đếm ngày yêu', 'ngắt mạng + tải lại: app vẫn mở được (có giao diện)');
-  ok(await page.evaluate(() => localStorage.getItem('probe')) === 'giu-lai', 'localStorage còn nguyên');
-  const nav = await page.goto(url + 'khong-ton-tai?x=1').catch(() => null);
-  ok(!!nav && nav.status() === 200, 'điều hướng đường dẫn lạ lúc offline trả về app shell');
+  ok((await page.innerHTML('#app')).trim().length > 0 && (await page.title()) === 'Love Days', 'offline + reload: the app still opens (UI rendered)');
+  ok(await page.evaluate(() => localStorage.getItem('probe')) === 'kept', 'localStorage is intact');
+  const nav = await page.goto(url + 'does-not-exist?x=1').catch(() => null);
+  ok(!!nav && nav.status() === 200, 'navigating to an unknown path while offline returns the app shell');
   await ctx.setOffline(false);
 } catch (e) {
   console.error(e); failed = true;

@@ -1,6 +1,6 @@
-// Đăng ký service worker: chỉ ở bản production trên web, KHÔNG đăng ký trong Capacitor (app native).
-// Tự cập nhật: mỗi lần mở app / quay lại app lúc có mạng thì hỏi trình duyệt có sw.js mới không.
-// SW mới tự skipWaiting + clients.claim nên người dùng không phải làm gì; dữ liệu localStorage/IndexedDB giữ nguyên.
+// Register the service worker: production web build only, NOT inside Capacitor (native app).
+// Self-updating: every time the app is opened / returned to while online, ask the browser for a new sw.js.
+// The new SW calls skipWaiting + clients.claim itself so the user does nothing; localStorage/IndexedDB data is kept.
 
 export function isCapacitorNative() {
   const cap = typeof window !== 'undefined' ? window.Capacitor : undefined;
@@ -17,7 +17,7 @@ export function registerServiceWorker() {
   if (!shouldRegister()) return;
   const register = async () => {
     try {
-      // Đường dẫn tương đối so với trang => đúng cả ở thư mục con.
+      // Path relative to the page => also correct in a sub-folder.
       const reg = await navigator.serviceWorker.register('./sw.js', { scope: './' });
       const check = () => {
         if (navigator.onLine) reg.update().catch(() => {});
@@ -28,7 +28,7 @@ export function registerServiceWorker() {
       window.addEventListener('online', check);
       check();
     } catch (err) {
-      console.warn('Không đăng ký được service worker', err);
+      console.warn('Could not register the service worker', err);
     }
   };
   if (document.readyState === 'complete') register();

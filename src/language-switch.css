@@ -1,0 +1,21 @@
+/* English / Vietnamese switch (Settings card, and top-right corner of the Setup screen). */
+.lang {
+  display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; width: fit-content;
+  background: color-mix(in srgb, var(--color-primary) 10%, #ffffff);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 18%, #ffffff);
+}
+.lang-btn {
+  min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: 0.92rem; font-weight: 600; color: var(--muted); background: transparent;
+  transition: background-color 0.2s, color 0.2s, box-shadow 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.lang-btn.active {
+  color: var(--primary-ink, var(--color-primary)); background: #fff;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--color-primary) 20%, transparent);
+}
+.lang-btn:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+.lang-switch { align-self: flex-end; margin-bottom: -8px; }
+.lang-switch .lang-btn { min-height: 34px; padding: 0 12px; font-size: 0.85rem; }
+
+@media (prefers-reduced-motion: reduce) { .lang-btn { transition: none; } }

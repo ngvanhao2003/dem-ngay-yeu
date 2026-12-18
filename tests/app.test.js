@@ -34,15 +34,15 @@ const text = (root, sel) => root.querySelector(sel)?.textContent;
 const click = (root, label) => {
   const el =
     [...root.querySelectorAll('button, label')].find((b) => b.textContent.trim() === label) ||
-    [...root.querySelectorAll('.tab')].find((b) => b.textContent.trim().endsWith(label)); // tab có biểu tượng phía trước
-  if (!el) throw new Error(`Không thấy nút "${label}"`);
+    [...root.querySelectorAll('.tab')].find((b) => b.textContent.trim().endsWith(label)); // tabs have an icon in front
+  if (!el) throw new Error(`Button not found: "${label}"`);
   el.click();
 };
 
-describe('giao diện', () => {
-  it('lần đầu mở: hiện màn thiết lập; lưu xong sang trang chính với số ngày đúng', async () => {
+describe('UI', () => {
+  it('first launch shows Setup; after saving, Home shows the right day count', async () => {
     const { root, storage } = await boot();
-    expect(text(root, 'h1')).toBe('Chào mừng!');
+    expect(text(root, 'h1')).toBe('Welcome!');
     expect(root.querySelector('.tabs')).toBeNull();
     const date = root.querySelector('input[name="startDate"]');
     date.value = '2025-01-01';
@@ -52,29 +52,29 @@ describe('giao diện', () => {
     names[0].dispatchEvent(new Event('input'));
     root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
     await flush();
-    expect(text(root, '.count-num')).toBe('10'); // 1/1 -> 10/1, chế độ mặc định 'ngày 1'
+    expect(text(root, '.count-num')).toBe('10'); // Jan 1 -> Jan 10, default mode 'day 1'
     expect(loadSettings(storage).startDate).toBe('2025-01-01');
     expect(loadSettings(storage).people[0].name).toBe('An');
     expect(loadSettings(storage).createdAt).not.toBeNull();
   });
 
-  it('ngày bắt đầu bỏ trống thì báo lỗi và không lưu', async () => {
+  it('an empty start date shows an error and saves nothing', async () => {
     const { root, storage } = await boot();
     root.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
     await flush();
-    expect(text(root, '.error')).toMatch(/ngày bắt đầu/i);
+    expect(text(root, '.error')).toMatch(/start date/i);
     expect(storage.dump()).toEqual({});
   });
 
-  it('trang chính: số ngày, năm–tháng–ngày, đồng hồ và mốc kế tiếp', async () => {
+  it('Home: day count, years-months-days, clock and next milestone', async () => {
     const { root } = await boot({ settings: sampleSettings({ startDate: '2024-01-31', countMode: 'day0' }), now: new Date(2025, 2, 1, 14, 5, 33) });
     expect(text(root, '.count-num')).toBe('395');
-    expect(text(root, '.ymd')).toBe('1 năm 1 tháng 1 ngày');
+    expect(text(root, '.ymd')).toBe('1 year 1 month 1 day');
     expect(text(root, '.clock')).toBe('14:05:33');
-    expect(text(root, '.card.next .next-title')).toBe('500 ngày');
+    expect(text(root, '.card.next .next-title')).toBe('500 days');
   });
 
-  it('đồng hồ chạy theo từng tick và tự đổi số ngày khi qua 0h giờ địa phương', async () => {
+  it('the clock ticks and the day count rolls over at local midnight', async () => {
     const { root, clock } = await boot({ settings: sampleSettings({ startDate: '2025-01-01', countMode: 'day0' }), now: new Date(2025, 0, 10, 23, 59, 58) });
     expect(text(root, '.count-num')).toBe('9');
     clock.now = new Date(2025, 0, 10, 23, 59, 59);
@@ -87,42 +87,42 @@ describe('giao diện', () => {
     expect(text(root, '.clock')).toBe('00:00:00');
   });
 
-  it('app quay lại sau lúc bị ẩn (visibilitychange) thì cập nhật số ngày', async () => {
+  it('coming back after being hidden (visibilitychange) updates the day count', async () => {
     const { root, clock } = await boot({ settings: sampleSettings({ startDate: '2025-01-01', countMode: 'day0' }), now: new Date(2025, 0, 10, 22, 0, 0) });
     expect(text(root, '.count-num')).toBe('9');
-    clock.now = new Date(2025, 0, 12, 6, 30, 0); // ngủ qua 2 đêm
+    clock.now = new Date(2025, 0, 12, 6, 30, 0); // slept through two nights
     document.dispatchEvent(new Event('visibilitychange'));
     expect(text(root, '.count-num')).toBe('11');
     expect(text(root, '.clock')).toBe('06:30:00');
   });
 
-  it('danh sách mốc: đếm ngược mốc kế tiếp và ngày đặc biệt có sinh nhật', async () => {
+  it('Milestones: countdown to the next milestone and special days including birthdays', async () => {
     const { root } = await boot({ settings: sampleSettings({ startDate: '2025-01-01', countMode: 'day1' }) });
-    click(root, 'Mốc');
-    expect(text(root, '.card.next .next-title')).toBe('100 ngày');
-    expect(text(root, '.card.next .next-left')).toBe('Còn 90 ngày'); // 10/1 là ngày 10 -> ngày 100 là 10/4
+    click(root, 'Milestones');
+    expect(text(root, '.card.next .next-title')).toBe('100 days');
+    expect(text(root, '.card.next .next-left')).toBe('90 days left'); // Jan 10 is day 10 -> day 100 is Apr 10
     const special = text(root, '.screen.list');
-    expect(special).toContain('Lễ Tình nhân');
-    expect(special).toContain('Giáng sinh');
-    expect(special).toContain('Sinh nhật An');
-    expect(special).toContain('tròn 26 tuổi');
+    expect(special).toContain("Valentine's Day");
+    expect(special).toContain('Christmas');
+    expect(special).toContain("An's birthday");
+    expect(special).toContain('turning 26');
   });
 
-  it('cài đặt: đổi chế độ ngày 0/ngày 1 và màu chủ đề được lưu lại', async () => {
+  it('Settings: day 0/day 1 mode and theme color are saved', async () => {
     const { root, storage } = await boot({ settings: sampleSettings({ startDate: '2025-01-01', countMode: 'day1' }) });
-    click(root, 'Cài đặt');
+    click(root, 'Settings');
     root.querySelector('input[value="day0"]').click();
     expect(loadSettings(storage).countMode).toBe('day0');
-    root.querySelector('.swatch[aria-label="Tím"]').click();
+    root.querySelector('.swatch[aria-label="Purple"]').click();
     expect(loadSettings(storage).themeColor).toBe('#8a5cc2');
     expect(root.style.getPropertyValue('--color-primary')).toBe('#8a5cc2');
-    // Nền trang và dải thanh trạng thái nằm ngoài .app nên <html> cũng phải nhận màu mới.
+    // The page background and status-bar strip live outside .app, so <html> must get the new color too.
     expect(document.documentElement.style.getPropertyValue('--color-primary')).toBe('#8a5cc2');
-    click(root, 'Trang chính');
+    click(root, 'Home');
     expect(text(root, '.count-num')).toBe('9');
   });
 
-  it('nhắc sao lưu hiện ở trang chính khi quá hạn; sao lưu xong thì biến mất', async () => {
+  it('the backup reminder shows on Home when overdue and disappears after a backup', async () => {
     const saved = [];
     const { root, storage } = await boot({
       settings: sampleSettings({ startDate: '2025-01-01', createdAt: new Date(2024, 11, 1).getTime() }),
@@ -133,40 +133,40 @@ describe('giao diện', () => {
       pickTextFile: async () => null,
     });
     expect(root.querySelector('.banner')).not.toBeNull();
-    click(root, 'Sao lưu ngay');
+    click(root, 'Back up now');
     await flush(); await flush(); await flush();
     expect(saved).toHaveLength(1);
-    expect(saved[0].filename).toBe('dem-ngay-yeu-sao-luu-2025-01-10.json');
+    expect(saved[0].filename).toBe('love-days-backup-2025-01-10.json');
     expect(JSON.parse(saved[0].text).settings.startDate).toBe('2025-01-01');
     expect(loadSettings(storage).lastBackupAt).not.toBeNull();
     expect(root.querySelector('.banner')).toBeNull();
   });
 
-  it('hủy chia sẻ file thì không tính là đã sao lưu', async () => {
+  it('cancelling the share sheet does not count as a backup', async () => {
     const { root, storage } = await boot({
       settings: sampleSettings({ startDate: '2025-01-01', createdAt: new Date(2024, 11, 1).getTime() }),
     });
     setFileAdapter({ saveTextFile: async () => ({ saved: false, method: 'share' }), pickTextFile: async () => null });
-    click(root, 'Sao lưu ngay');
+    click(root, 'Back up now');
     await flush(); await flush(); await flush();
     expect(loadSettings(storage).lastBackupAt).toBeNull();
     expect(root.querySelector('.banner')).not.toBeNull();
   });
 
-  it('khôi phục: file hỏng bị từ chối, dữ liệu cũ còn nguyên', async () => {
+  it('restore: a broken file is rejected and existing data is kept', async () => {
     const { root, storage, db } = await boot({ settings: sampleSettings({ startDate: '2025-01-01' }) });
     await putPhoto(db, fakeJpeg('avatar1', 5));
-    setFileAdapter({ saveTextFile: async () => ({ saved: true }), pickTextFile: async () => ({ name: 'x.json', text: '{hỏng' }) });
-    click(root, 'Cài đặt');
-    click(root, 'Khôi phục từ file');
+    setFileAdapter({ saveTextFile: async () => ({ saved: true }), pickTextFile: async () => ({ name: 'x.json', text: '{broken' }) });
+    click(root, 'Settings');
+    click(root, 'Restore from a file');
     await flush(); await flush();
-    expect(text(root, '.dialog')).toContain('Dữ liệu hiện tại trên máy vẫn được giữ nguyên');
-    click(root, 'Đã hiểu');
+    expect(text(root, '.dialog')).toContain('The data currently on this device has not been changed');
+    click(root, 'Got it');
     expect(loadSettings(storage).startDate).toBe('2025-01-01');
     expect(await getAllPhotos(db)).toHaveLength(1);
   });
 
-  it('khôi phục: file tốt thì hỏi xác nhận rồi mới ghi đè; hủy thì giữ nguyên', async () => {
+  it('restore: a good file asks for confirmation before overwriting; cancel keeps the data', async () => {
     const otherStorage = memoryStorage();
     const otherDb = await freshDb();
     saveSettings(sampleSettings({ startDate: '2020-05-05' }), otherStorage);
@@ -175,56 +175,108 @@ describe('giao diện', () => {
 
     const { root, storage, db } = await boot({ settings: sampleSettings({ startDate: '2025-01-01' }) });
     setFileAdapter({ saveTextFile: async () => ({ saved: true }), pickTextFile: async () => ({ name: 'x.json', text: file }) });
-    click(root, 'Cài đặt');
+    click(root, 'Settings');
 
-    click(root, 'Khôi phục từ file');
+    click(root, 'Restore from a file');
     await flush(); await flush();
-    expect(text(root, '.dialog')).toContain('GHI ĐÈ');
-    click(root, 'Hủy');
+    expect(text(root, '.dialog')).toContain('OVERWRITE');
+    click(root, 'Cancel');
     await flush();
     expect(loadSettings(storage).startDate).toBe('2025-01-01');
 
-    click(root, 'Khôi phục từ file');
+    click(root, 'Restore from a file');
     await flush(); await flush();
-    click(root, 'Ghi đè');
+    click(root, 'Overwrite');
     await flush(); await flush(); await flush();
     expect(loadSettings(storage).startDate).toBe('2020-05-05');
     expect((await getAllPhotos(db)).map((p) => p.key)).toEqual(['avatar2']);
     expect(text(root, '.count-num')).toBeTruthy();
   });
 
-  it('đúng ngày sinh nhật: trang chính hiện lời chúc; ngày thường thì không', async () => {
+  it('on a birthday Home shows a greeting; on other days it does not', async () => {
     const { root, clock } = await boot({ settings: sampleSettings({ startDate: '2025-01-01' }), now: new Date(2025, 4, 20, 8, 0, 0) });
     const banner = root.querySelector('.celebrate');
     expect(banner).not.toBeNull();
-    expect(banner.textContent).toContain('Chúc mừng sinh nhật An!');
-    expect(banner.textContent).toContain('Tròn 26 tuổi');
+    expect(banner.textContent).toContain('Happy birthday, An!');
+    expect(banner.textContent).toContain('Turning 26');
     clock.now = new Date(2025, 4, 21, 0, 0, 1);
     app.tick();
     expect(root.querySelector('.celebrate')).toBeNull();
   });
 
-  it('đúng ngày tròn 100 ngày: có lời chúc ở trang chính, mốc kế tiếp báo "Chính là hôm nay!"', async () => {
+  it('on day 100 Home shows a greeting and the next milestone says "It\'s today!"', async () => {
     const { root } = await boot({
       settings: sampleSettings({ startDate: '2025-01-01', countMode: 'day0' }),
       now: new Date(2025, 3, 11, 20, 0, 0),
     });
-    expect(text(root, '.celebrate strong')).toBe('Hôm nay tròn 100 ngày yêu nhau!');
-    expect(text(root, '.next-left')).toBe('Chính là hôm nay!');
+    expect(text(root, '.celebrate strong')).toBe('Happy 100 days together!');
+    expect(text(root, '.next-left')).toBe("It's today!");
   });
 
-  it('đúng Giáng sinh: trang chính có lời chúc ngày lễ', async () => {
+  it('on Christmas Home shows the holiday greeting', async () => {
     const { root } = await boot({ settings: sampleSettings({ startDate: '2025-01-01' }), now: new Date(2025, 11, 25, 9, 0, 0) });
-    expect(text(root, '.celebrate strong')).toBe('Giáng sinh an lành!');
+    expect(text(root, '.celebrate strong')).toBe('Merry Christmas!');
     expect(text(root, '.celebrate-icon')).toBe('🎄');
     expect(root.querySelector('.celebrate').classList.contains('theme-christmas')).toBe(true);
   });
 
-  it('tên người dùng nhập không bị hiểu là HTML', async () => {
+  it('names typed by the user are never interpreted as HTML', async () => {
     const { root } = await boot({
       settings: sampleSettings({ startDate: '2025-01-01', people: [{ name: '<img src=x onerror=alert(1)>', birthday: '' }, { name: 'B', birthday: '' }] }),
     });
     expect(root.querySelector('.person img[src="x"]')).toBeNull();
     expect(root.querySelector('.couple').textContent).toContain('<img src=x onerror=alert(1)>');
+  });
+});
+
+describe('language', () => {
+  it('follows the device language on first launch (Vietnamese device -> Vietnamese UI)', async () => {
+    const storage = memoryStorage();
+    const root = document.createElement('div');
+    document.body.append(root);
+    app = await mountApp(root, { storage, db: await freshDb(), now: () => new Date(2025, 0, 10, 12), tickMs: 60_000, navigator: { language: 'vi-VN' } });
+    expect(text(root, 'h1')).toBe('Chào mừng!');
+    expect(document.documentElement.lang).toBe('vi');
+  });
+
+  it('switching in Settings re-renders everything and remembers the choice', async () => {
+    const { root, storage } = await boot({ settings: sampleSettings({ startDate: '2025-01-01', countMode: 'day0' }) });
+    click(root, 'Settings');
+    click(root, 'Tiếng Việt');
+    expect(text(root, 'h1')).toBe('Cài đặt');
+    expect(root.querySelector('.lang-btn.active').textContent).toBe('Tiếng Việt');
+    expect(storage.getItem('dny.language')).toBe('vi');
+    click(root, 'Trang chính');
+    expect(text(root, '.caption')).toBe('Chúng mình đã yêu nhau');
+    expect(text(root, '.ymd')).toBe('9 ngày');
+    click(root, 'Mốc');
+    expect(text(root, '.card.next .next-title')).toBe('100 ngày');
+    expect(text(root, '.card.next .sub')).toBe('11/04/2025');
+
+    // A later launch with the same storage starts in Vietnamese.
+    app.destroy();
+    const again = document.createElement('div');
+    document.body.append(again);
+    app = await mountApp(again, { storage, db: await freshDb(), now: () => new Date(2025, 0, 10, 12), tickMs: 60_000 });
+    expect(text(again, '.caption')).toBe('Chúng mình đã yêu nhau');
+
+    click(again, 'Cài đặt');
+    click(again, 'English');
+    expect(text(again, 'h1')).toBe('Settings');
+    expect(storage.getItem('dny.language')).toBe('en');
+  });
+
+  it('the Setup screen has its own language switch', async () => {
+    const { root } = await boot();
+    click(root, 'Tiếng Việt');
+    expect(text(root, 'h1')).toBe('Chào mừng!');
+    click(root, 'English');
+    expect(text(root, 'h1')).toBe('Welcome!');
+  });
+
+  it('English dates are written with the month name', async () => {
+    const { root } = await boot({ settings: sampleSettings({ startDate: '2025-01-01', countMode: 'day0' }) });
+    click(root, 'Milestones');
+    expect(text(root, '.card.next .sub')).toBe('11 Apr 2025');
   });
 });

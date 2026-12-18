@@ -1,6 +1,6 @@
 {
   "appId": "com.example.demngayyeu",
-  "appName": "Đếm ngày yêu",
+  "appName": "Love Days",
   "webDir": "dist",
   "plugins": {
     "SystemBars": {

@@ -35,7 +35,7 @@ describe('PWA build', () => {
   }, 60000);
   afterAll(() => rmSync(outDir, { recursive: true, force: true }));
 
-  it('precache có đủ mọi file trong dist (trừ sw.js) và không thừa', () => {
+  it('precache lists every file in dist (except sw.js) and nothing extra', () => {
     const { PRECACHE_URLS } = loadSw(outDir);
     const expected = listFiles(outDir).filter((f) => f !== 'sw.js');
     expect(expected.length).toBeGreaterThan(5);
@@ -45,14 +45,14 @@ describe('PWA build', () => {
     expect(PRECACHE_URLS.some((f) => /^assets\/.+\.css$/.test(f))).toBe(true);
   });
 
-  it('phiên bản cache được thay, tên cache gắn phiên bản, không còn dấu hiệu chưa thay', () => {
+  it('cache version is injected, the cache name carries it, no placeholder marker remains', () => {
     const { src, CACHE_VERSION, CACHE_NAME } = loadSw(outDir);
     expect(CACHE_VERSION).toMatch(/^[0-9a-f]{12}$/);
     expect(CACHE_NAME.endsWith(CACHE_VERSION)).toBe(true);
     expect(src).not.toMatch(/__PRECACHE_URLS__|__CACHE_VERSION__/);
   });
 
-  it('sw.js có install(skipWaiting), activate(xóa cache cũ, claim), fetch', () => {
+  it('sw.js has install (skipWaiting), activate (delete old caches, claim) and fetch', () => {
     const { src, listeners } = loadSw(outDir);
     expect(Object.keys(listeners).sort()).toEqual(['activate', 'fetch', 'install']);
     expect(src).toContain('skipWaiting');
@@ -60,7 +60,7 @@ describe('PWA build', () => {
     expect(src).toContain('caches.delete');
   });
 
-  it('manifest hợp lệ: standalone, đường dẫn tương đối, icon 192/512 + maskable, file tồn tại đúng kích thước', () => {
+  it('manifest is valid: standalone, relative paths, 192/512 + maskable icons, files exist at the right size', () => {
     const m = JSON.parse(readFileSync(join(outDir, 'manifest.webmanifest'), 'utf8'));
     expect(m.display).toBe('standalone');
     expect(m.name).toBeTruthy();
@@ -78,7 +78,7 @@ describe('PWA build', () => {
     }
   });
 
-  it('index.html: apple-touch-icon 180px và đường dẫn tương đối (chạy ở thư mục con)', () => {
+  it('index.html: 180px apple-touch-icon and relative paths (works in a sub-folder)', () => {
     const html = readFileSync(join(outDir, 'index.html'), 'utf8');
     const touch = html.match(/rel="apple-touch-icon"[^>]*href="([^"]+)"/);
     expect(touch).toBeTruthy();
@@ -94,21 +94,21 @@ describe('src/pwa.js', () => {
   beforeAll(() => { for (const k of ['window', 'navigator', 'location']) saved[k] = Object.getOwnPropertyDescriptor(g, k); });
   afterAll(() => { for (const k in saved) saved[k] ? Object.defineProperty(g, k, saved[k]) : delete g[k]; });
 
-  it('đăng ký ở production trên web', () => {
+  it('registers in production on the web', () => {
     set('window', {}); set('location', { protocol: 'https:' }); set('navigator', { serviceWorker: {} });
     expect(shouldRegister({ prod: true })).toBe(true);
   });
-  it('không đăng ký ở dev', () => {
+  it('does not register in dev', () => {
     expect(shouldRegister({ prod: false })).toBe(false);
   });
-  it('không đăng ký trong Capacitor (isNativePlatform hoặc scheme capacitor:)', () => {
+  it('does not register inside Capacitor (isNativePlatform or capacitor: scheme)', () => {
     set('window', { Capacitor: { isNativePlatform: () => true } });
     expect(isCapacitorNative()).toBe(true);
     expect(shouldRegister({ prod: true })).toBe(false);
     set('window', {}); set('location', { protocol: 'capacitor:' });
     expect(shouldRegister({ prod: true })).toBe(false);
   });
-  it('không đăng ký khi trình duyệt không hỗ trợ service worker', () => {
+  it('does not register when the browser has no service worker support', () => {
     set('window', {}); set('location', { protocol: 'https:' }); set('navigator', {});
     expect(shouldRegister({ prod: true })).toBe(false);
   });

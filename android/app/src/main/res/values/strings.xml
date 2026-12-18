@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Đếm ngày yêu</string>
-    <string name="title_activity_main">Đếm ngày yêu</string>
+    <string name="app_name">Love Days</string>
+    <string name="title_activity_main">Love Days</string>
     <string name="package_name">com.example.demngayyeu</string>
     <string name="custom_url_scheme">com.example.demngayyeu</string>
 </resources>

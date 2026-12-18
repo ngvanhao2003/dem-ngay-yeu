@@ -1,6 +1,6 @@
-// Tạo icon PLACEHOLDER (nền hồng + trái tim trắng) bằng Node thuần, không cần thư viện.
-// CHƯA CHỐT: icon thật. Muốn thay: ghi đè các file trong public/icons/ (giữ tên và kích thước)
-// hoặc sửa PINK/hàm heart bên dưới rồi chạy: node scripts/make-icons.mjs
+// Generates PLACEHOLDER icons (pink background + white heart) with plain Node, no libraries.
+// NOT FINAL: real icon. To replace: overwrite the files in public/icons/ (keep names and sizes)
+// or edit PINK / the heart function below and run: node scripts/make-icons.mjs
 import { deflateSync } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -10,9 +10,9 @@ const PINK = [0xe8, 0x57, 0x7a];
 const WHITE = [255, 255, 255];
 const outDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'icons');
 
-// Trái tim: (x²+y²-1)³ - x²y³ <= 0, x,y trong [-1.3,1.3]
+// Heart: (x²+y²-1)³ - x²y³ <= 0, x,y in [-1.3,1.3]
 function inHeart(u, v) {
-  const x = u, y = -v; // v hướng xuống
+  const x = u, y = -v; // v points down
   const a = x * x + y * y - 1;
   return a * a * a - x * x * y * y * y <= 0;
 }
@@ -33,10 +33,10 @@ function chunk(type, data) {
   return Buffer.concat([len, td, crc]);
 }
 
-// heartScale: phần cạnh icon mà trái tim chiếm (maskable cần nhỏ hơn: vùng an toàn 80%).
+// heartScale: fraction of the icon edge the heart fills (maskable needs it smaller: 80% safe zone).
 function png(size, heartScale) {
   const raw = Buffer.alloc((size * 3 + 1) * size);
-  const SS = 3; // khử răng cưa 3x3
+  const SS = 3; // 3x3 anti-aliasing
   for (let py = 0; py < size; py++) {
     raw[py * (size * 3 + 1)] = 0;
     for (let px = 0; px < size; px++) {
@@ -66,7 +66,7 @@ const files = {
   'icon-512.png': [512, 0.62],
   'icon-maskable-192.png': [192, 0.46],
   'icon-maskable-512.png': [512, 0.46],
-  'apple-touch-icon.png': [180, 0.62], // iOS tự bo góc, nền phải đặc (không trong suốt)
+  'apple-touch-icon.png': [180, 0.62], // iOS rounds corners itself; background must be opaque (not transparent)
 };
 for (const [name, [size, scale]] of Object.entries(files)) {
   writeFileSync(join(outDir, name), png(size, scale));

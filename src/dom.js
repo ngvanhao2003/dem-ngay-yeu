@@ -1,4 +1,4 @@
-/** Hàm dựng DOM nhỏ gọn. Chỉ dùng textContent (không innerHTML) nên tên người dùng nhập không chèn được mã. */
+/** Tiny DOM builder. Uses only text nodes (never innerHTML), so user-entered names can't inject markup. */
 export function h(tag, props = {}, ...children) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {

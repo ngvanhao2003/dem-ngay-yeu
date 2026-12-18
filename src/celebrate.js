@@ -1,22 +1,50 @@
-// Ngày cần ăn mừng (mốc yêu nhau, kỷ niệm tròn năm, sinh nhật, ngày lễ). Mỗi dịp mang `theme`:
-// kiểu pháo hoa riêng trong fireworks.js (love, birthday, valentine, intl-womens-day, vn-womens-day, christmas).
+// Occasions to celebrate (love milestones, yearly anniversaries, birthdays, holidays). Each carries a `theme`:
+// its own fireworks style in fireworks.js (love, birthday, valentine, intl-womens-day, vn-womens-day, christmas).
 import { listMilestones, upcomingSpecialDays } from './date-utils.js';
+import { translator } from './i18n.js';
 
-/** Biểu tượng và lời chúc cho ngày lễ cố định (id theo FIXED_SPECIAL_DAYS trong date-utils.js). */
-const HOLIDAYS = {
-  valentine: { icon: '💝', title: 'Chúc mừng Valentine!' },
-  'intl-womens-day': { icon: '💐', title: 'Chúc mừng ngày Quốc tế Phụ nữ 8/3!' },
-  'vn-womens-day': { icon: '🌷', title: 'Chúc mừng ngày Phụ nữ Việt Nam 20/10!' },
-  christmas: { icon: '🎄', title: 'Giáng sinh an lành!' },
+const t = translator({
+  en: {
+    valentine: 'Happy Valentine\'s Day!',
+    'intl-womens-day': 'Happy International Women\'s Day!',
+    'vn-womens-day': 'Happy Vietnamese Women\'s Day!',
+    christmas: 'Merry Christmas!',
+    anniversary: ({ value }) => `Happy ${value}-year anniversary!`,
+    milestone: ({ label }) => `Happy ${label} together!`,
+    birthdayNamed: ({ name }) => `Happy birthday, ${name}!`,
+    birthday: 'Happy birthday!',
+    turning: ({ age }) => `Turning ${age}`,
+    holiday: ({ name }) => `Happy ${name}!`,
+  },
+  vi: {
+    valentine: 'Chúc mừng Valentine!',
+    'intl-womens-day': 'Chúc mừng ngày Quốc tế Phụ nữ 8/3!',
+    'vn-womens-day': 'Chúc mừng ngày Phụ nữ Việt Nam 20/10!',
+    christmas: 'Giáng sinh an lành!',
+    anniversary: ({ label }) => `Kỷ niệm ${label} yêu nhau!`,
+    milestone: ({ label }) => `Hôm nay tròn ${label} yêu nhau!`,
+    birthdayNamed: ({ name }) => `Chúc mừng sinh nhật ${name}!`,
+    birthday: 'Chúc mừng sinh nhật!',
+    turning: ({ age }) => `Tròn ${age} tuổi`,
+    holiday: ({ name }) => `Chúc mừng ${name}!`,
+  },
+});
+
+/** Icons for the fixed holidays (ids as in FIXED_SPECIAL_DAYS in date-utils.js). */
+const HOLIDAY_ICONS = {
+  valentine: '💝',
+  'intl-womens-day': '💐',
+  'vn-womens-day': '🌷',
+  christmas: '🎄',
 };
 
-/** Biểu tượng của một ngày đặc biệt: ngày lễ theo bảng trên, sinh nhật 🎂, còn lại ✨. */
-export const specialIcon = (id) => HOLIDAYS[id]?.icon || (String(id).startsWith('birthday') ? '🎂' : '✨');
+/** Icon for a special day: holidays by the table above, birthdays 🎂, anything else ✨. */
+export const specialIcon = (id) => HOLIDAY_ICONS[id] || (String(id).startsWith('birthday') ? '🎂' : '✨');
 
 /**
- * Những dịp rơi đúng hôm nay, theo thứ tự: mốc ngày (100, 200, 365, 500, 1000 ngày) và kỷ niệm tròn năm,
- * sinh nhật, rồi ngày lễ (Valentine, 8/3, 20/10, Giáng sinh).
- * birthdays: [{ id, name, date }] như upcomingSpecialDays nhận.
+ * Occasions that fall on today, in order: day milestones (100, 200, 365, 500, 1000 days) and yearly
+ * anniversaries, then birthdays, then holidays (Valentine, Mar 8, Oct 20, Christmas).
+ * birthdays: [{ id, name, date }] as accepted by upcomingSpecialDays.
  */
 export function todayCelebrations({ startDate, countMode, birthdays = [] }, now) {
   const love = [];
@@ -25,8 +53,8 @@ export function todayCelebrations({ startDate, countMode, birthdays = [] }, now)
       if (m.daysLeft !== 0) continue;
       love.push(
         m.kind === 'year'
-          ? { kind: 'anniversary', theme: 'love', icon: '💍', title: `Kỷ niệm ${m.label} yêu nhau!` }
-          : { kind: 'milestone', theme: 'love', icon: '💗', title: `Hôm nay tròn ${m.label} yêu nhau!` },
+          ? { kind: 'anniversary', theme: 'love', icon: '💍', title: t('anniversary', { label: m.label, value: m.value }) }
+          : { kind: 'milestone', theme: 'love', icon: '💗', title: t('milestone', { label: m.label }) },
       );
     }
   }
@@ -39,12 +67,17 @@ export function todayCelebrations({ startDate, countMode, birthdays = [] }, now)
         kind: 'birthday',
         theme: 'birthday',
         icon: '🎂',
-        title: `Chúc mừng ${d.name.replace(/^Sinh nhật/, 'sinh nhật')}!`,
-        sub: d.age != null ? `Tròn ${d.age} tuổi` : null,
+        title: d.person ? t('birthdayNamed', { name: d.person }) : t('birthday'),
+        sub: d.age != null ? t('turning', { age: d.age }) : null,
       });
     } else {
-      const g = HOLIDAYS[d.id];
-      holidays.push({ kind: 'holiday', theme: g ? d.id : 'love', icon: g?.icon ?? '✨', title: g?.title ?? `Chúc mừng ${d.name}!` });
+      const known = d.id in HOLIDAY_ICONS;
+      holidays.push({
+        kind: 'holiday',
+        theme: known ? d.id : 'love',
+        icon: HOLIDAY_ICONS[d.id] ?? '✨',
+        title: known ? t(d.id) : t('holiday', { name: d.name }),
+      });
     }
   }
   return [...love, ...births, ...holidays];
