@@ -37,6 +37,8 @@ import {
   saveSettings,
 } from './storage.js';
 import { THEME_PRESETS, applyTheme } from './theme.js';
+import { navigate } from './transition.js';
+import { installEffects, reveal } from './effects.js';
 
 const MODE_LABELS = {
   [COUNT_MODES.DAY1]: {
@@ -48,6 +50,9 @@ const MODE_LABELS = {
     hint: 'Ngày bắt đầu là ngày 0, hôm sau mới là ngày 1.',
   },
 };
+
+// Thứ tự màn hình để biết chuyển đi tới (trượt sang trái) hay lùi lại.
+const SCREEN_ORDER = ['home', 'milestones', 'settings', 'setup'];
 
 const TABS = [
   { id: 'home', label: 'Trang chính', icon: '♥' },
@@ -479,8 +484,17 @@ export async function mountApp(root, deps = {}) {
       avatars: {}, // key -> bản ghi mới | null (xóa)
       error: '',
     };
-    screen = 'setup';
-    render();
+    go('setup');
+  }
+
+  /** Chuyển sang màn `next` có hiệu ứng (xem transition.js). */
+  function go(next) {
+    const dir = Math.sign(SCREEN_ORDER.indexOf(next) - SCREEN_ORDER.indexOf(screen));
+    navigate(() => {
+      screen = next;
+      render();
+      window.scrollTo?.(0, 0);
+    }, dir);
   }
 
   function avatarPicker(key, i) {
@@ -606,7 +620,7 @@ export async function mountApp(root, deps = {}) {
           'div',
           { class: 'form-actions' },
           hasData
-            ? h('button', { class: 'btn ghost', type: 'button', onClick: () => { draft = null; screen = 'settings'; render(); } }, 'Hủy')
+            ? h('button', { class: 'btn ghost', type: 'button', onClick: () => { draft = null; go('settings'); } }, 'Hủy')
             : null,
           h('button', { class: 'btn', type: 'submit' }, 'Lưu'),
         ),
@@ -638,8 +652,7 @@ export async function mountApp(root, deps = {}) {
     });
     await loadPhotos();
     draft = null;
-    screen = 'home';
-    render();
+    go('home');
   }
 
   // ------------------------------------------------------------------ Cài đặt
@@ -864,12 +877,9 @@ export async function mountApp(root, deps = {}) {
                 class: `tab${screen === t.id ? ' active' : ''}`,
                 type: 'button',
                 'aria-current': screen === t.id ? 'page' : null,
-                onClick: () => {
-                  screen = t.id;
-                  render();
-                  window.scrollTo?.(0, 0);
-                },
+                onClick: () => go(t.id),
               },
+              screen === t.id ? h('span', { class: 'tab-pill', 'aria-hidden': 'true' }) : null,
               h('span', { class: 'tab-icon', 'aria-hidden': 'true' }, t.icon),
               t.label,
             ),
@@ -878,6 +888,7 @@ export async function mountApp(root, deps = {}) {
       );
     }
     if (keep) root.append(keep);
+    if (entering) reveal(root);
   }
 
   /** Mỗi giây: đổi ngày (qua 0h giờ địa phương) thì vẽ lại cả màn hình, không thì chỉ chạy đồng hồ. */
@@ -899,6 +910,7 @@ export async function mountApp(root, deps = {}) {
   document.addEventListener('visibilitychange', onVisible);
   window.addEventListener('pageshow', onVisible);
 
+  installEffects(root.ownerDocument);
   render();
 
   return {
